@@ -1,15 +1,17 @@
 import { useIsMutating, useSuspenseQuery } from "@tanstack/react-query";
-
-import "maplibre-gl/dist/maplibre-gl.css";
 import {
 	ClientOnly,
 	createFileRoute,
 	notFound,
 	useNavigate,
 } from "@tanstack/react-router";
+
+import "maplibre-gl/dist/maplibre-gl.css";
 import type { Id } from "convex/_generated/dataModel";
 import type { Campaign } from "convex/schema";
 import { ArrowLeft } from "lucide-react";
+import type { GeoJSONSource } from "maplibre-gl";
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useState } from "react";
 import MapLibre, {
 	type LngLatLike,
@@ -150,7 +152,7 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 		if (sourceId) {
 			const clusterId = feature.properties?.cluster_id as number;
 			if (clusterId) {
-				const source = map.getSource(sourceId) as maplibregl.GeoJSONSource;
+				const source = map.getSource(sourceId) as GeoJSONSource;
 				const zoom = await source.getClusterExpansionZoom(clusterId);
 				map.easeTo({
 					zoom,
@@ -220,6 +222,7 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 			<MapSheetLayout>
 				<MapViewport>
 					<MapLibre
+						workerUrl={maplibreWorkerUrl}
 						initialViewState={{
 							...initialCenter,
 							zoom: 16,

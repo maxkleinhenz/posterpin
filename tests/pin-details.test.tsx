@@ -158,14 +158,35 @@ it.each(["button", "escape"])("cancels repositioning with %s", (how) => {
 	expect(useAppStore.getState().mode).toEqual(focused);
 });
 
+// Radix dismisses on the click that follows an outside pointer press.
+async function clickOutside() {
+	fireEvent.pointerDown(document.body);
+	await act(async () => {
+		fireEvent.click(document.body);
+	});
+}
+
 it("stays open on outside clicks only while repositioning", async () => {
 	show();
 	// Radix starts listening for outside pointers a tick after mounting.
 	await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
 	fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
-	fireEvent.pointerDown(document.body);
+	await clickOutside();
 	expect(useAppStore.getState().mode.mode).toBe("focused-pin");
 	fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-	fireEvent.pointerDown(document.body);
+	await clickOutside();
+	expect(useAppStore.getState().mode.mode).toBe("none");
+});
+
+it("stays open when the outside click selects a pin on the map", async () => {
+	show();
+	await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+	// The map handles the click before it reaches the document.
+	const select = () => useAppStore.getState().setMode({ ...focused });
+	document.body.addEventListener("click", select, { once: true });
+	await clickOutside();
+	expect(useAppStore.getState().mode).toEqual(focused);
+	// A later click on an empty spot still closes the panel.
+	await clickOutside();
 	expect(useAppStore.getState().mode.mode).toBe("none");
 });

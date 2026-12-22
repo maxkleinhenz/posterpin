@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { Id } from "convex/_generated/dataModel";
 import { Move } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,17 @@ export default function PinDetailsSheet() {
 		updatePosition.isPending;
 	const reposition = mode.mode === "focused-pin" ? mode.reposition : undefined;
 	const status = pin ? getPinStatus(pin) : null;
+
+	// The panel is dismissed on click, after the map has handled that click.
+	// Remember the mode from the press to notice when the map changed it.
+	const modeAtPress = useRef(mode);
+	useEffect(() => {
+		const remember = () => {
+			modeAtPress.current = useAppStore.getState().mode;
+		};
+		document.addEventListener("pointerdown", remember, true);
+		return () => document.removeEventListener("pointerdown", remember, true);
+	}, []);
 
 	function close() {
 		setMode({ mode: "none" });
@@ -111,6 +123,11 @@ export default function PinDetailsSheet() {
 			<SheetContent
 				side="bottom"
 				className="rounded-t-md w-full max-w-160 left-1/2 -translate-x-1/2 max-h-[80dvh] overflow-y-auto"
+				onPointerDownOutside={(e) => {
+					// Selecting a pin on the map must not close its panel again.
+					if (useAppStore.getState().mode !== modeAtPress.current)
+						e.preventDefault();
+				}}
 				onInteractOutside={(e) => {
 					// Picking a spot on the map must not dismiss the panel.
 					if (reposition) e.preventDefault();

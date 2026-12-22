@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useThrottledCallback } from "@tanstack/react-pacer";
 import { ClientOnly } from "@tanstack/react-router";
 import { CalendarIcon, CircleX, Plus } from "lucide-react";
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useId, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import MapLibre, { Marker } from "react-map-gl/maplibre";
@@ -354,6 +355,7 @@ export default function CreateCampaign() {
 							<div className="relative h-64 w-full overflow-hidden rounded-md border">
 								<ClientOnly>
 									<MapLibre
+										workerUrl={maplibreWorkerUrl}
 										initialViewState={{
 											longitude: DEFAULT_CENTER.longitude,
 											latitude: DEFAULT_CENTER.latitude,

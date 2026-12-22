@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
 	DayPicker,
 	MonthsDropdown,
@@ -19,11 +20,11 @@ function Calendar({
 	showOutsideDays = true,
 	...props
 }: CalendarProps) {
+	const [currentYear] = useState(() => new Date().getFullYear());
 	// Default to 100 years in the past and 100 years in the future if no range is specified
 	const defaultStartMonth =
-		props.startMonth || new Date(new Date().getFullYear() - 100, 0, 1);
-	const defaultEndMonth =
-		props.endMonth || new Date(new Date().getFullYear() + 100, 11, 31);
+		props.startMonth || new Date(currentYear - 100, 0, 1);
+	const defaultEndMonth = props.endMonth || new Date(currentYear + 100, 11, 31);
 
 	return (
 		<DayPicker
