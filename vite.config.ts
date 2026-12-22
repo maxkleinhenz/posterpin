@@ -13,7 +13,10 @@ const config = defineConfig({
 				enabled: false,
 			},
 		}),
-		nitro({ rollupConfig: { external: [/^@sentry\//] } }),
+		nitro({
+			compressPublicAssets: { gzip: true },
+			rollupConfig: { external: [/^@sentry\//] },
+		}),
 		tailwindcss(),
 		tanstackStart(),
 		viteReact({ compiler: true }),
