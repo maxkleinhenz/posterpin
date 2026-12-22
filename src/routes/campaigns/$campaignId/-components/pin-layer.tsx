@@ -214,6 +214,34 @@ export const pinsPlannedLayer = {
 	},
 } as const satisfies LayerProps;
 
+// Taken down and planned pins are translucent. An opaque disc underneath keeps
+// drawings from showing through, so these pins stay on top like the hung ones.
+function createBackingLayer(id: string, pinRadius: number) {
+	return {
+		id,
+		type: "circle",
+		paint: {
+			// Reaches under the stroke, but not past it.
+			"circle-radius": [
+				"case",
+				["has", "point_count"],
+				["step", ["get", "point_count"], 22, 100, 32, 750, 42],
+				pinRadius,
+			],
+			"circle-color": "#ffffff",
+		},
+	} as const satisfies LayerProps;
+}
+
+export const tookDownBackingLayer = createBackingLayer(
+	"pins-backing-took-down",
+	11.5,
+);
+export const plannedBackingLayer = createBackingLayer(
+	"pins-backing-planned",
+	12.5,
+);
+
 function toFeature(pin: {
 	_id: string;
 	longitude: number;
@@ -301,6 +329,7 @@ export default function PinsLayer() {
 					clusterProperties={clusterColorProperties}
 					{...tookDownGeoJSON}
 				>
+					<Layer {...tookDownBackingLayer} />
 					<Layer {...tookDownClusterLayer} />
 					<Layer {...tookDownClusterCountLayer} />
 					<Layer {...pinsTookDownLayer} />
@@ -315,6 +344,7 @@ export default function PinsLayer() {
 					clusterProperties={clusterColorProperties}
 					{...plannedGeoJSON}
 				>
+					<Layer {...plannedBackingLayer} />
 					<Layer {...plannedClusterLayer} />
 					<Layer {...plannedClusterCountLayer} />
 					<Layer {...pinsPlannedLayer} />

@@ -31,6 +31,8 @@ import PinsLayer, {
 	pinsPlannedLayer,
 	pinsTookDownLayer,
 	pinsUnclusteredPointLayer,
+	plannedBackingLayer,
+	tookDownBackingLayer,
 } from "../src/routes/campaigns/$campaignId/-components/pin-layer";
 
 it("draws every pin status as a native circle so a style swap needs no custom images", () => {
@@ -69,4 +71,18 @@ it("separates the statuses by fill instead of by texture", () => {
 	expect(pinsTookDownLayer.paint["circle-radius"]).toBeLessThan(
 		pinsPlannedLayer.paint["circle-radius"],
 	);
+});
+
+it("backs translucent pins with an opaque disc so drawings stay below them", () => {
+	for (const [backing, pin] of [
+		[plannedBackingLayer, pinsPlannedLayer],
+		[tookDownBackingLayer, pinsTookDownLayer],
+	] as const) {
+		expect("circle-opacity" in backing.paint).toBe(false);
+		const radius = backing.paint["circle-radius"][3];
+		expect(radius).toBeGreaterThan(pin.paint["circle-radius"]);
+		expect(radius).toBeLessThanOrEqual(
+			pin.paint["circle-radius"] + pin.paint["circle-stroke-width"],
+		);
+	}
 });
