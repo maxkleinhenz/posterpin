@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-	DayPicker,
-	MonthsDropdown,
-	useDayPicker,
-	YearsDropdown,
-} from "react-day-picker";
+import { DayPicker } from "react-day-picker";
 import { cn } from "src/lib/utils";
 
 import { buttonVariants } from "./button";
@@ -21,10 +16,9 @@ function Calendar({
 	...props
 }: CalendarProps) {
 	const [currentYear] = useState(() => new Date().getFullYear());
-	// Default to 100 years in the past and 100 years in the future if no range is specified
-	const defaultStartMonth =
-		props.startMonth || new Date(currentYear - 100, 0, 1);
-	const defaultEndMonth = props.endMonth || new Date(currentYear + 100, 11, 31);
+	// Default to the previous year through the next 10 years if no range is specified
+	const defaultStartMonth = props.startMonth || new Date(currentYear - 1, 0, 1);
+	const defaultEndMonth = props.endMonth || new Date(currentYear + 10, 11, 31);
 
 	return (
 		<DayPicker
@@ -33,30 +27,10 @@ function Calendar({
 			captionLayout="dropdown"
 			startMonth={defaultStartMonth}
 			endMonth={defaultEndMonth}
-			components={{
-				// biome-ignore lint/correctness/noNestedComponentDefinitions: <explanation>
-				YearsDropdown: (props) => {
-					const { classNames: yearsDropdownClassNames } = useDayPicker();
-					yearsDropdownClassNames.caption_label = "hidden";
-
-					return YearsDropdown({
-						className:
-							"w-24 p-2 border-2 rounded-md bg-primary text-primary-foreground",
-						...props,
-					});
-				},
-				// biome-ignore lint/correctness/noNestedComponentDefinitions: <explanation>
-				MonthsDropdown: (props) => {
-					const { classNames: monthsDropdownClassNames } = useDayPicker();
-					monthsDropdownClassNames.caption_label = "hidden";
-					return MonthsDropdown({
-						className: "",
-						...props,
-					});
-				},
-			}}
 			classNames={{
 				dropdowns: "flex flex-row justify-center gap-2",
+				// The native selects already show the value; hide the duplicate label.
+				dropdown_root: "[&>span]:hidden",
 				dropdown:
 					"bg-transparent outline-none cursor-pointer border rounded-md p-1",
 				months: "relative flex flex-col sm:flex-row",
