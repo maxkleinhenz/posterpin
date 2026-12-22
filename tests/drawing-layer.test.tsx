@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
 	sources: {} as Record<string, GeoJSON.FeatureCollection>,
 	features: [] as { x?: number; properties: { id: string } }[],
 	add: vi.fn(),
+	panBy: vi.fn(),
 	remove: vi.fn(),
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -27,6 +28,7 @@ vi.mock("react-map-gl/maplibre", () => {
 		// One pixel is a thousandth of a degree.
 		unproject: ([x, y]: [number, number]) => ({ lng: x / 1000, lat: y / 1000 }),
 		getZoom: () => 16,
+		panBy: state.panBy,
 		on: (type: string, handler: (event: unknown) => void) => {
 			state.handlers[type] = handler;
 		},
@@ -75,11 +77,17 @@ afterEach(() => {
 	state.container.remove();
 });
 
-function pointer(type: string, x: number, y: number, init = {}) {
+function pointer(
+	type: string,
+	x: number,
+	y: number,
+	{ button = 0, ...init }: { button?: number; [key: string]: unknown } = {},
+) {
 	const event = new MouseEvent(type, {
 		clientX: x,
 		clientY: y,
 		bubbles: true,
+		button,
 	});
 	Object.assign(event, { pointerId: 1, pointerType: "touch", ...init });
 	act(() => void state.container.dispatchEvent(event));
@@ -146,6 +154,95 @@ it("hides drawings whose color is filtered out and does not draw in it", () => {
 	pointer("pointerdown", 0, 0);
 	pointer("pointerup", 0, 0);
 	expect(state.add).not.toHaveBeenCalled();
+});
+
+it("pans instead of drawing with Space or the middle button", () => {
+	const key = (type: string) => {
+		const event = new KeyboardEvent(type, { code: "Space", cancelable: true });
+		act(() => void window.dispatchEvent(event));
+		return event;
+	};
+	const drag = (init = {}) => {
+		pointer("pointerdown", 0, 0, init);
+		pointer("pointermove", 30, 20, init);
+		pointer("pointerup", 30, 20, init);
+	};
+	const matches = vi.spyOn(state.container, "matches").mockReturnValue(false);
+	// Away from the map, Space still has to activate buttons.
+	expect(key("keydown").defaultPrevented).toBe(false);
+	matches.mockReturnValue(true);
+	expect(key("keydown").defaultPrevented).toBe(true);
+	expect(state.container.dataset.pan).toBe("ready");
+	drag();
+	expect(key("keyup").defaultPrevented).toBe(true);
+	expect(state.container.dataset.pan).toBeUndefined();
+	drag({ button: 1 });
+	expect(state.panBy.mock.calls.map(([offset]) => offset)).toEqual([
+		[-30, -20],
+		[-30, -20],
+	]);
+	expect(state.add).not.toHaveBeenCalled();
+	drag();
+	expect(state.add).toHaveBeenCalledOnce();
+});
+
+it("stops the stroke and pans once Space is pressed while drawing", () => {
+	const space = (type: string) =>
+		act(
+			() =>
+				void window.dispatchEvent(new KeyboardEvent(type, { code: "Space" })),
+		);
+	pointer("pointerdown", 0, 0);
+	pointer("pointermove", 50, 0);
+	space("keydown");
+	expect(state.add).toHaveBeenCalledOnce();
+	expect(state.add.mock.calls[0][0].points).toHaveLength(2);
+	pointer("pointermove", 50, 40);
+	expect(state.panBy.mock.calls[0][0]).toEqual([0, -40]);
+	pointer("pointerup", 50, 40);
+	space("keyup");
+
+	// Without any movement yet, no stray point is left behind.
+	pointer("pointerdown", 0, 0);
+	space("keydown");
+	pointer("pointerup", 0, 0);
+	space("keyup");
+	expect(state.add).toHaveBeenCalledOnce();
+});
+
+it("draws a new stroke once Space is released with the button still down", () => {
+	const space = (type: string) =>
+		act(
+			() =>
+				void window.dispatchEvent(new KeyboardEvent(type, { code: "Space" })),
+		);
+	pointer("pointerdown", 0, 0);
+	pointer("pointermove", 50, 0);
+	space("keydown");
+	pointer("pointermove", 100, 0);
+	space("keyup");
+	expect(state.container.dataset.pan).toBeUndefined();
+	pointer("pointermove", 100, 50);
+	pointer("pointerup", 100, 50);
+	expect(state.panBy).toHaveBeenCalledOnce();
+	expect(state.add.mock.calls.map(([drawing]) => drawing.points)).toEqual([
+		[
+			{ longitude: 0, latitude: 0 },
+			{ longitude: 0.05, latitude: 0 },
+		],
+		[
+			{ longitude: 0.1, latitude: 0 },
+			{ longitude: 0.1, latitude: 0.05 },
+		],
+	]);
+
+	// Letting go of Space just before the button leaves no stray point.
+	pointer("pointerdown", 0, 0);
+	space("keydown");
+	pointer("pointermove", 50, 0);
+	space("keyup");
+	pointer("pointerup", 50, 0);
+	expect(state.add).toHaveBeenCalledTimes(2);
 });
 
 it("erases saved drawings only", () => {

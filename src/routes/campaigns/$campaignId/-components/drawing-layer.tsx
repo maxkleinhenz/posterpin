@@ -129,10 +129,15 @@ export default function DrawingLayer({
 				stroke = { ...stroke, points: [...stroke.points, toPoint(pixel)] };
 				setDraft(stroke);
 			},
-			onEnd: () => {
+			onEnd: (ignoreTap) => {
 				if (!stroke) return;
 				const finished = stroke;
 				stroke = null;
+				// Pressing or releasing Space around a pan must not leave a point.
+				if (ignoreTap && finished.points.length === 1) {
+					setDraft(null);
+					return;
+				}
 				setSaving(finished);
 				// The draft stays until the save settles, so the stroke does not blink
 				// before the optimistic update has reached the map.
@@ -205,9 +210,9 @@ export default function DrawingLayer({
 					);
 				last = pixel;
 			},
-			onEnd: () => {
+			onEnd: (ignoreTap) => {
 				// A tap only takes the topmost drawing.
-				if (!dragging) erase(findDrawings(last).slice(0, 1));
+				if (!dragging && !ignoreTap) erase(findDrawings(last).slice(0, 1));
 			},
 			onCancel: () => {},
 		});

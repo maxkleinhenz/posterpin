@@ -136,3 +136,11 @@ code {
 		@apply bg-background text-foreground;
 	}
 }
+
+/* Moving the map while the pen or eraser is active, see track-map-gesture.ts. */
+.maplibregl-canvas-container[data-pan="ready"] .maplibregl-canvas {
+	cursor: grab !important;
+}
+.maplibregl-canvas-container[data-pan="active"] .maplibregl-canvas {
+	cursor: grabbing !important;
+}
