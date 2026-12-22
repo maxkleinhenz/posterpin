@@ -214,27 +214,19 @@ export const pinsPlannedLayer = {
 	},
 } as const satisfies LayerProps;
 
-type DraggingPin = { id: string; latitude: number; longitude: number };
-
-function toFeature(
-	pin: {
-		_id: string;
-		longitude: number;
-		latitude: number;
-		color?: string;
-		hangAt?: number | null;
-		tookDownAt?: number | null;
-	},
-	draggingPin?: DraggingPin | null,
-): GeoJSON.Feature {
-	const isDragging = draggingPin != null && pin._id === draggingPin.id;
+function toFeature(pin: {
+	_id: string;
+	longitude: number;
+	latitude: number;
+	color?: string;
+	hangAt?: number | null;
+	tookDownAt?: number | null;
+}): GeoJSON.Feature {
 	return {
 		type: "Feature",
 		geometry: {
 			type: "Point",
-			coordinates: isDragging
-				? [draggingPin.longitude, draggingPin.latitude]
-				: [pin.longitude, pin.latitude],
+			coordinates: [pin.longitude, pin.latitude],
 		},
 		properties: {
 			id: pin._id,
@@ -253,11 +245,7 @@ function toGeoJSON(features: GeoJSON.Feature[]): GeoJSONSourceSpecification {
 	};
 }
 
-export default function PinsLayer({
-	draggingPin,
-}: {
-	draggingPin?: DraggingPin | null;
-}) {
+export default function PinsLayer() {
 	const { campaignId } = useParams({ from: "/campaigns/$campaignId/" });
 
 	const pins = useQuery(pinQueries.list(campaignId as Id<"campaigns">));
@@ -291,14 +279,14 @@ export default function PinsLayer({
 					getPinStatus(p) === "planned" &&
 					pinFilter.colors[normalizePinColor(p.color)],
 			)
-			.map((p) => toFeature(p, draggingPin));
+			.map((p) => toFeature(p));
 
 		return {
 			hungGeoJSON: toGeoJSON(hung),
 			tookDownGeoJSON: toGeoJSON(tookDown),
 			plannedGeoJSON: toGeoJSON(planned),
 		};
-	}, [pins.data, draggingPin, pinFilter.colors]);
+	}, [pins.data, pinFilter.colors]);
 
 	if (!hungGeoJSON || !tookDownGeoJSON || !plannedGeoJSON) return null;
 

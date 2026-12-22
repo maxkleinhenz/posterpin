@@ -10,11 +10,10 @@ import {
 import type { Id } from "convex/_generated/dataModel";
 import type { Campaign } from "convex/schema";
 import { ArrowLeft } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import MapLibre, {
 	type LngLatLike,
 	type MapLayerMouseEvent,
-	type MapLayerTouchEvent,
 	MapProvider,
 	Marker,
 } from "react-map-gl/maplibre";
@@ -29,11 +28,7 @@ import {
 import { env } from "@/env";
 import { hasFreshLocation, useGeolocation } from "@/lib/use-geolocation";
 import { campaignsQueries } from "@/queries/campaigns";
-import {
-	pinQueries,
-	useAddPlannedPinMutation,
-	useUpdatePinPositionMutation,
-} from "@/queries/pins";
+import { pinQueries, useAddPlannedPinMutation } from "@/queries/pins";
 import { type Mode, useAppStore } from "@/store/app-store";
 import { getMapStyleUrl, useMapSettings } from "@/store/map-settings";
 
@@ -54,6 +49,7 @@ import PinsLayer, {
 	tookDownClusterLayer,
 	tookDownSourceId,
 } from "./-components/pin-layer";
+import RepositionMarker from "./-components/reposition-marker";
 
 const clusterSourceMap: Record<string, string> = {
 	[hungClusterLayer.id]: hungSourceId,
@@ -70,26 +66,9 @@ const interactiveLayerIds = [
 	pinsPlannedLayer.id,
 ] as const;
 
-// A finger never holds perfectly still, so a plain tap reports a few pixels of
-// travel. Below this it stays a tap instead of committing a new pin position.
-const DRAG_THRESHOLD_PX = 8;
-
-type ScreenPoint = { x: number; y: number };
-
-function movedPastThreshold(start: ScreenPoint | null, point: ScreenPoint) {
-	if (!start) return true;
-	return Math.hypot(point.x - start.x, point.y - start.y) >= DRAG_THRESHOLD_PX;
-}
-
-// react-map-gl reuses the features from the last hover for every pointer event,
-// and browsers synthesise a mousemove after each tap. By the next touchstart
-// that array therefore describes the *previous* tap, so query the touch point.
-function featureAt(e: MapLayerMouseEvent | MapLayerTouchEvent) {
-	if (e.type !== "touchstart") return e.features?.[0];
-	const map = e.target;
-	const layers = interactiveLayerIds.filter((id) => map.getLayer(id));
-	return map.queryRenderedFeatures(e.point, { layers })[0];
-}
+// A finger never holds perfectly still, so allow a few pixels of travel before
+// a tap stops counting as a click.
+const CLICK_TOLERANCE_PX = 8;
 
 export const Route = createFileRoute("/campaigns/$campaignId/")({
 	component: RouteComponent,
@@ -115,8 +94,6 @@ function RouteComponent() {
 	);
 }
 
-type DraggingPin = { id: string; latitude: number; longitude: number };
-
 function MapComponent({ campaign }: { campaign: Campaign }) {
 	const navigate = useNavigate();
 	const mapStyle = useMapSettings((state) => state.mapStyle);
@@ -125,9 +102,6 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 		mode: Mode;
 		cursor: string;
 	} | null>(null);
-	const [draggingPin, setDraggingPin] = useState<DraggingPin | null>(null);
-	const wasDraggedRef = useRef(false);
-	const dragStartPointRef = useRef<ScreenPoint | null>(null);
 
 	const { mode, setMode, pinColor, pinFilter } = useAppStore(
 		useShallow((state) => ({
@@ -139,7 +113,6 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 	);
 	const addPlannedPinMutation = useAddPlannedPinMutation();
 	const pendingPlans = useIsMutating({ mutationKey: ["add-planned-pin"] });
-	const updatePositionMutation = useUpdatePinPositionMutation();
 
 	const geolocation = useGeolocation({
 		enableHighAccuracy: true,
@@ -148,17 +121,25 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 		autoStart: true,
 	});
 
-	const cursor = draggingPin
-		? "grabbing"
-		: hoverCursor?.mode === mode
+	const reposition = mode.mode === "focused-pin" ? mode.reposition : undefined;
+
+	const cursor =
+		hoverCursor?.mode === mode
 			? hoverCursor.cursor
-			: mode.mode === "planning"
+			: mode.mode === "planning" || reposition
 				? "crosshair"
 				: "grab";
 
 	async function onMapClick(e: MapLayerMouseEvent) {
-		if (wasDraggedRef.current) {
-			wasDraggedRef.current = false;
+		// Every click picks a spot here, even on top of other pins or clusters.
+		// Nothing is stored yet: the details panel asks to save or cancel.
+		if (mode.mode === "focused-pin" && mode.reposition) {
+			setMode({
+				...mode,
+				reposition: {
+					position: { latitude: e.lngLat.lat, longitude: e.lngLat.lng },
+				},
+			});
 			return;
 		}
 
@@ -213,81 +194,18 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 		}
 	}
 
-	function onDragStart(e: MapLayerMouseEvent | MapLayerTouchEvent) {
-		const feature = featureAt(e);
-		if (
-			feature?.layer?.id !== pinsPlannedLayer.id ||
-			updatePositionMutation.isPending
-		)
-			return;
-		e.preventDefault();
-		if (e.originalEvent.cancelable) e.originalEvent.preventDefault();
-
-		const coords = (feature.geometry as GeoJSON.Point).coordinates;
-		wasDraggedRef.current = false;
-		dragStartPointRef.current = e.point;
-		setDraggingPin({
-			id: feature.properties?.id as string,
-			longitude: coords[0],
-			latitude: coords[1],
-		});
-		e.target.dragPan.disable();
-		setHoverCursor(null);
-	}
-
-	function onDragMove(e: MapLayerMouseEvent | MapLayerTouchEvent) {
-		if (!draggingPin) return;
-		if (
-			!wasDraggedRef.current &&
-			!movedPastThreshold(dragStartPointRef.current, e.point)
-		)
-			return;
-		wasDraggedRef.current = true;
-		setDraggingPin({
-			...draggingPin,
-			latitude: e.lngLat.lat,
-			longitude: e.lngLat.lng,
-		});
-	}
-
-	function onDragEnd(e: MapLayerMouseEvent | MapLayerTouchEvent) {
-		if (!draggingPin) return;
-		if (wasDraggedRef.current && e.type !== "touchcancel") {
-			updatePositionMutation.mutate({
-				id: draggingPin.id as Id<"pins">,
-				latitude: e.lngLat.lat,
-				longitude: e.lngLat.lng,
-			});
-		}
-		if (!wasDraggedRef.current && e.type === "touchend") {
-			setMode({
-				mode: "focused-pin",
-				focusedPin: { id: draggingPin.id as Id<"pins"> },
-			});
-		}
-		// Touch start prevents the compatibility click, so no click will clear this.
-		if (e.type === "touchend" || e.type === "touchcancel") {
-			wasDraggedRef.current = false;
-		}
-		dragStartPointRef.current = null;
-		setDraggingPin(null);
-		e.target.dragPan.enable();
-		setHoverCursor(null);
-	}
-
 	function onMouseEnter(e: MapLayerMouseEvent) {
-		if (draggingPin) return;
+		if (reposition) return;
 		const feature = e.features?.[0];
 		if (interactiveLayerIds.some((layerId) => layerId === feature?.layer.id)) {
 			setHoverCursor({
 				mode,
-				cursor: feature?.layer?.id === pinsPlannedLayer.id ? "grab" : "pointer",
+				cursor: "pointer",
 			});
 		}
 	}
 
 	function onMouseLeave() {
-		if (draggingPin) return;
 		setHoverCursor(null);
 	}
 
@@ -309,21 +227,14 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 						// dragRotate={false}
 						pitchWithRotate={false}
 						keyboard={true}
-						clickTolerance={DRAG_THRESHOLD_PX}
+						clickTolerance={CLICK_TOLERANCE_PX}
 						style={{ width: "100%", height: "100%" }}
 						mapStyle={getMapStyleUrl(mapStyle, env.VITE_MAPTILER_KEY)}
 						interactiveLayerIds={interactiveLayerIds as unknown as string[]}
 						cursor={cursor}
 						onClick={onMapClick}
-						onMouseDown={onDragStart}
-						onMouseMove={onDragMove}
-						onMouseUp={onDragEnd}
 						onMouseEnter={onMouseEnter}
 						onMouseLeave={onMouseLeave}
-						onTouchStart={onDragStart}
-						onTouchMove={onDragMove}
-						onTouchEnd={onDragEnd}
-						onTouchCancel={onDragEnd}
 					>
 						<AccuracyCricle geolocation={geolocation} />
 						{hasLocation &&
@@ -337,7 +248,8 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 									<div className="size-5 rounded-full bg-blue-600 border-2 border-white shadow-md"></div>
 								</Marker>
 							)}
-						<PinsLayer draggingPin={draggingPin} />
+						<PinsLayer />
+						<RepositionMarker campaignId={campaign._id} />
 					</MapLibre>
 				</MapViewport>
 				{/* The map chrome sits outside the viewport: the viewport is pinned

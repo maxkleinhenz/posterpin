@@ -13,7 +13,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Id } from "../convex/_generated/dataModel";
 import type { Pin } from "../convex/schema";
 
-const { mutate, campaignId } = vi.hoisted(() => ({
+const { mutate, move, campaignId } = vi.hoisted(() => ({
+	move: vi.fn(),
 	mutate: vi.fn(),
 	campaignId: "campaign-id",
 }));
@@ -28,6 +29,7 @@ vi.mock("@/queries/pins", async (importOriginal) => {
 		useHangAgainPinMutation: () => ({ mutate, isPending: false }),
 		useRemovePinMutation: () => ({ mutate, isPending: false }),
 		useUpdatePinColorMutation: () => ({ mutate, isPending: false }),
+		useUpdatePinPositionMutation: () => ({ mutate: move, isPending: false }),
 	};
 });
 import { pinQueries } from "../src/queries/pins";
@@ -49,6 +51,7 @@ const key = pinQueries.list(pin.campaignId).queryKey;
 
 beforeEach(() => {
 	mutate.mockReset();
+	move.mockReset();
 	client = new QueryClient({
 		defaultOptions: { queries: { retry: false, queryFn: async () => [pin] } },
 	});
@@ -115,4 +118,54 @@ it("gives every color a name and announces the selected color", () => {
 	expect(
 		screen.getByRole("button", { name: "Blau" }).getAttribute("aria-pressed"),
 	).toBe("false");
+});
+
+const focused = { mode: "focused-pin", focusedPin: { id: pin._id } } as const;
+const position = { latitude: 52, longitude: 14 };
+function pick() {
+	act(() =>
+		useAppStore.getState().setMode({ ...focused, reposition: { position } }),
+	);
+}
+
+it("saves a new position only after confirmation and keeps the panel open", () => {
+	show();
+	fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
+	const save = () =>
+		screen.getByRole("button", { name: "Speichern" }) as HTMLButtonElement;
+	expect(save().disabled).toBe(true);
+	pick();
+	expect(move).not.toHaveBeenCalled();
+	fireEvent.click(save());
+	expect(move.mock.calls[0][0]).toEqual({ id: pin._id, ...position });
+	// A failed save must leave the picked position available for a retry.
+	expect(useAppStore.getState().mode).toMatchObject({
+		reposition: { position },
+	});
+	act(() => move.mock.calls[0][1].onSuccess());
+	expect(useAppStore.getState().mode).toEqual(focused);
+	expect(screen.getByRole("button", { name: "Verschieben" })).toBeDefined();
+});
+
+it.each(["button", "escape"])("cancels repositioning with %s", (how) => {
+	show();
+	fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
+	pick();
+	if (how === "button")
+		fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+	else fireEvent.keyDown(document, { key: "Escape" });
+	expect(move).not.toHaveBeenCalled();
+	expect(useAppStore.getState().mode).toEqual(focused);
+});
+
+it("stays open on outside clicks only while repositioning", async () => {
+	show();
+	// Radix starts listening for outside pointers a tick after mounting.
+	await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+	fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
+	fireEvent.pointerDown(document.body);
+	expect(useAppStore.getState().mode.mode).toBe("focused-pin");
+	fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+	fireEvent.pointerDown(document.body);
+	expect(useAppStore.getState().mode.mode).toBe("none");
 });

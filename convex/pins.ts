@@ -87,9 +87,7 @@ export const updatePosition = mutation({
 	args: { id: v.id("pins"), latitude: v.number(), longitude: v.number() },
 	handler: async (ctx, { id, latitude, longitude }) => {
 		validateCoordinates(latitude, longitude);
-		const pin = await requirePin(ctx, id);
-		if (getPinStatus(pin) !== "planned")
-			throw new ConvexError("Nur geplante Plakate können verschoben werden.");
+		await requirePin(ctx, id);
 		await ctx.db.patch(id, { latitude, longitude });
 	},
 });

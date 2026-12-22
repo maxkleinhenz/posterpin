@@ -106,16 +106,18 @@ describe("pins", () => {
 		await t.mutation(api.pins.hangAgain, { id });
 		await expect(t.mutation(api.pins.hangAgain, { id })).rejects.toThrow();
 		await expect(t.mutation(api.pins.remove, { id })).rejects.toThrow();
-		await expect(
-			t.mutation(api.pins.updatePosition, { id, latitude: 53, longitude: 15 }),
-		).rejects.toThrow();
+		await t.mutation(api.pins.updatePosition, {
+			id,
+			latitude: 53,
+			longitude: 15,
+		});
 		await t.mutation(api.pins.takeDown, { id });
 		await expect(t.mutation(api.pins.takeDown, { id })).rejects.toThrow();
 		await t.mutation(api.pins.hangAgain, { id });
 		expect(await t.query(api.pins.getById, { pinId: id })).toMatchObject({
 			tookDownAt: null,
-			latitude: 52,
-			longitude: 14,
+			latitude: 53,
+			longitude: 15,
 		});
 	});
 

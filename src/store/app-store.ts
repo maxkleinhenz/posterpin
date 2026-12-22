@@ -11,6 +11,9 @@ export type Mode =
 	| {
 			mode: "focused-pin";
 			focusedPin: FocusedPin;
+			// Set while the pin is being repositioned. Living inside the mode, an
+			// unsaved position is dropped as soon as the pin loses focus.
+			reposition?: Reposition;
 	  }
 	| {
 			mode: "planning";
@@ -29,6 +32,12 @@ export type PinFilter = {
 export type FocusedPin = {
 	id: Id<"pins">;
 };
+
+export type Reposition = {
+	// Null until the user has picked a new spot on the map.
+	position: { latitude: number; longitude: number } | null;
+};
+
 const allColors = Object.fromEntries(
 	Object.keys(colors).map((color) => [color, true]),
 ) as Record<PinColor, boolean>;

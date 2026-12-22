@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { Id } from "convex/_generated/dataModel";
+import { Move } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import {
 	useRemovePinMutation,
 	useTakeDownPinMutation,
 	useUpdatePinColorMutation,
+	useUpdatePinPositionMutation,
 } from "@/queries/pins";
 import { useAppStore } from "@/store/app-store";
 
@@ -33,6 +35,7 @@ export default function PinDetailsSheet() {
 	const hangAgain = useHangAgainPinMutation();
 	const remove = useRemovePinMutation();
 	const updateColor = useUpdatePinColorMutation();
+	const updatePosition = useUpdatePinPositionMutation();
 	const { mode, setMode } = useAppStore(
 		useShallow((state) => ({ mode: state.mode, setMode: state.setMode })),
 	);
@@ -44,7 +47,9 @@ export default function PinDetailsSheet() {
 		takeDown.isPending ||
 		hangAgain.isPending ||
 		remove.isPending ||
-		updateColor.isPending;
+		updateColor.isPending ||
+		updatePosition.isPending;
+	const reposition = mode.mode === "focused-pin" ? mode.reposition : undefined;
 	const status = pin ? getPinStatus(pin) : null;
 
 	function close() {
@@ -54,14 +59,46 @@ export default function PinDetailsSheet() {
 		const current = useAppStore.getState().mode;
 		if (current.mode === "focused-pin" && current.focusedPin.id === id) close();
 	}
+	function startReposition(id: Id<"pins">) {
+		setMode({
+			mode: "focused-pin",
+			focusedPin: { id },
+			reposition: { position: null },
+		});
+	}
+	function stopReposition(id: Id<"pins">) {
+		setMode({ mode: "focused-pin", focusedPin: { id } });
+	}
+	function savePosition(id: Id<"pins">) {
+		if (!reposition?.position) return;
+		updatePosition.mutate(
+			{ id, ...reposition.position },
+			{
+				onSuccess: () => {
+					// Keep going if the pin lost focus or another spot was picked
+					// while saving.
+					const current = useAppStore.getState().mode;
+					if (
+						current.mode === "focused-pin" &&
+						current.reposition === reposition
+					)
+						stopReposition(id);
+				},
+			},
+		);
+	}
 	const eventTime = pin?.tookDownAt ?? pin?.hangAt;
 	const description = !pin
 		? busy
 			? "Wird gespeichert…"
 			: "Dieses Plakat ist nicht mehr verfügbar."
-		: status === "planned"
-			? "Noch nicht aufgehängt (geplant)"
-			: `${status === "tookDown" ? "Abgehangen" : "Gehangen"} am ${new Date(eventTime ?? 0).toLocaleString(navigator.language, { dateStyle: "short", timeStyle: "short" })}`;
+		: reposition
+			? reposition.position
+				? "Speichere die neue Position oder wähle eine andere Stelle."
+				: "Klicke oder tippe auf die Karte, um die neue Position zu wählen."
+			: status === "planned"
+				? "Noch nicht aufgehängt (geplant)"
+				: `${status === "tookDown" ? "Abgehangen" : "Gehangen"} am ${new Date(eventTime ?? 0).toLocaleString(navigator.language, { dateStyle: "short", timeStyle: "short" })}`;
 
 	return (
 		<Sheet
@@ -74,12 +111,41 @@ export default function PinDetailsSheet() {
 			<SheetContent
 				side="bottom"
 				className="rounded-t-md w-full max-w-160 left-1/2 -translate-x-1/2 max-h-[80dvh] overflow-y-auto"
+				onInteractOutside={(e) => {
+					// Picking a spot on the map must not dismiss the panel.
+					if (reposition) e.preventDefault();
+				}}
+				onEscapeKeyDown={(e) => {
+					if (!reposition || !pin) return;
+					e.preventDefault();
+					if (!busy) stopReposition(pin._id);
+				}}
 			>
 				<SheetHeader>
 					<SheetTitle>Plakat</SheetTitle>
 					<SheetDescription>{description}</SheetDescription>
 				</SheetHeader>
-				{pin && (
+				{pin && reposition && (
+					<div
+						className="flex flex-wrap items-center gap-2 p-4"
+						aria-busy={busy}
+					>
+						<Button
+							disabled={busy || !reposition.position}
+							onClick={() => savePosition(pin._id)}
+						>
+							{updatePosition.isPending ? "Speichere…" : "Speichern"}
+						</Button>
+						<Button
+							variant="outline"
+							disabled={busy}
+							onClick={() => stopReposition(pin._id)}
+						>
+							Abbrechen
+						</Button>
+					</div>
+				)}
+				{pin && !reposition && (
 					<>
 						<div
 							className="flex flex-wrap items-center gap-2 p-4"
@@ -127,6 +193,13 @@ export default function PinDetailsSheet() {
 									<RemovePin /> Löschen
 								</Button>
 							)}
+							<Button
+								variant="outline"
+								disabled={busy}
+								onClick={() => startReposition(pin._id)}
+							>
+								<Move /> Verschieben
+							</Button>
 							<PinColorPopover
 								selectedColor={normalizePinColor(pin.color)}
 								disabled={busy}
