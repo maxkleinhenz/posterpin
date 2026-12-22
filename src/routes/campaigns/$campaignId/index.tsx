@@ -28,12 +28,14 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { env } from "@/env";
+import { drawingCursors } from "@/lib/drawing-cursors";
 import { hasFreshLocation, useGeolocation } from "@/lib/use-geolocation";
 import { campaignsQueries } from "@/queries/campaigns";
 import { pinQueries, useAddPlannedPinMutation } from "@/queries/pins";
 import { type Mode, useAppStore } from "@/store/app-store";
 import { getMapStyleUrl, useMapSettings } from "@/store/map-settings";
 
+import DrawingLayer from "./-components/drawing-layer";
 import AccuracyCricle from "./-components/map-accuracy-cricle";
 import MapControls from "./-components/map-control";
 import { MapSheetLayout, MapViewport } from "./-components/map-sheet-layout";
@@ -128,11 +130,16 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 	const cursor =
 		hoverCursor?.mode === mode
 			? hoverCursor.cursor
-			: mode.mode === "planning" || reposition
-				? "crosshair"
-				: "grab";
+			: mode.mode === "drawing"
+				? drawingCursors[mode.tool]
+				: mode.mode === "planning" || reposition
+					? "crosshair"
+					: "grab";
 
 	async function onMapClick(e: MapLayerMouseEvent) {
+		// The drawing layer handles its own input, and pins must not get in the way.
+		if (mode.mode === "drawing") return;
+
 		// Every click picks a spot here, even on top of other pins or clusters.
 		// Nothing is stored yet: the details panel asks to save or cancel.
 		if (mode.mode === "focused-pin" && mode.reposition) {
@@ -197,7 +204,7 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 	}
 
 	function onMouseEnter(e: MapLayerMouseEvent) {
-		if (reposition) return;
+		if (reposition || mode.mode === "drawing") return;
 		const feature = e.features?.[0];
 		if (interactiveLayerIds.some((layerId) => layerId === feature?.layer.id)) {
 			setHoverCursor({
@@ -230,6 +237,10 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 						// dragRotate={false}
 						pitchWithRotate={false}
 						keyboard={true}
+						// Two quick taps are two points while drawing.
+						doubleClickZoom={mode.mode !== "drawing"}
+						// Two fingers have to pan while drawing, in every direction.
+						touchPitch={mode.mode !== "drawing"}
 						clickTolerance={CLICK_TOLERANCE_PX}
 						style={{ width: "100%", height: "100%" }}
 						mapStyle={getMapStyleUrl(mapStyle, env.VITE_MAPTILER_KEY)}
@@ -251,6 +262,7 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 									<div className="size-5 rounded-full bg-blue-600 border-2 border-white shadow-md"></div>
 								</Marker>
 							)}
+						<DrawingLayer campaignId={campaign._id} />
 						<PinsLayer />
 						<RepositionMarker campaignId={campaign._id} />
 					</MapLibre>

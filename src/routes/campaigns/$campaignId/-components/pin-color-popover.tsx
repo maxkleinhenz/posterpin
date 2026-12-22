@@ -18,11 +18,13 @@ import { useAppStore } from "@/store/app-store";
 export default function PinColorPopover({
 	selectedColor,
 	onSelectColor,
+	description = "Wähle eine Farbe für dein Plakat aus.",
 	wheelClassName,
 	disabled,
 }: {
 	selectedColor: PinColor;
 	onSelectColor: (color: PinColor) => void;
+	description?: string;
 	wheelClassName?: string;
 	disabled?: boolean;
 }) {
@@ -51,9 +53,7 @@ export default function PinColorPopover({
 			<PopoverContent>
 				<PopoverHeader>
 					<PopoverTitle>Farbwahl</PopoverTitle>
-					<PopoverDescription>
-						Wähle eine Farbe für dein Plakat aus.
-					</PopoverDescription>
+					<PopoverDescription>{description}</PopoverDescription>
 				</PopoverHeader>
 				<div className="flex flex-wrap gap-2 py-2">
 					{Object.entries(pinFilter.colors).map(([color, value]) => (

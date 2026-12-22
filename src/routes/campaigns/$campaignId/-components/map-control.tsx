@@ -2,6 +2,7 @@ import {
 	LocateFixed,
 	LocateOff,
 	Navigation2,
+	Pencil,
 	ZoomIn,
 	ZoomOut,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import {
 	hasFreshLocation,
 } from "@/lib/use-geolocation";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
 
 import PinSettingsPopup from "./pin-settings";
 
@@ -32,6 +34,8 @@ export default function MapControls({
 	const maps = useMap();
 	// Rendered next to the map rather than inside it, so there is no current map.
 	const map = maps.current ?? maps.default;
+	const drawing = useAppStore((state) => state.mode.mode === "drawing");
+	const setMode = useAppStore((state) => state.setMode);
 	const [bearing, setBearing] = useState(0);
 	const [followMode, setFollowMode] = useState(false);
 	const hasCenteredRef = useRef(false);
@@ -190,6 +194,27 @@ export default function MapControls({
 
 			<div className="grid gap-2 p-1 bg-background rounded-md shadow-md">
 				<PinSettingsPopup />
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button
+							className="p-5"
+							variant={drawing ? "default" : "ghost"}
+							size="icon-lg"
+							aria-pressed={drawing}
+							onClick={() =>
+								setMode(
+									drawing ? { mode: "none" } : { mode: "drawing", tool: "pen" },
+								)
+							}
+						>
+							<Pencil className="size-5" />
+							<span className="sr-only">Zeichnen</span>
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent className="px-2 py-1 text-xs" side="left">
+						Zeichnen
+					</TooltipContent>
+				</Tooltip>
 			</div>
 			<div className="grid gap-2 p-1 bg-background rounded-md shadow-md">
 				<Tooltip>

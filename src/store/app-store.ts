@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { colors, type PinColor } from "@/colors";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import type { PenWidth } from "../../shared/drawings";
 
 export type Mode =
 	| {
@@ -17,6 +18,10 @@ export type Mode =
 	  }
 	| {
 			mode: "planning";
+	  }
+	| {
+			mode: "drawing";
+			tool: "pen" | "eraser";
 	  }
 	| {
 			mode: "none";
@@ -60,6 +65,8 @@ interface AppState {
 	setIsAuracyVisible: (visible: boolean) => void;
 	pinColor: PinColor;
 	setPinColor: (color: PinColor) => void;
+	penWidth: PenWidth;
+	setPenWidth: (width: PenWidth) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -75,7 +82,14 @@ export const useAppStore = create<AppState>((set) => ({
 							colors: { ...state.pinFilter.colors, [state.pinColor]: true },
 						},
 					}
-				: {}),
+				: mode.mode === "drawing" && mode.tool === "pen"
+					? {
+							pinFilter: {
+								...state.pinFilter,
+								colors: { ...state.pinFilter.colors, [state.pinColor]: true },
+							},
+						}
+					: {}),
 		})),
 	pinFilter: { ...defaultFilter },
 	setPinFilter: (filter) =>
@@ -94,4 +108,6 @@ export const useAppStore = create<AppState>((set) => ({
 	setIsAuracyVisible: (visible) => set(() => ({ isAuracyVisible: visible })),
 	pinColor: "yellow",
 	setPinColor: (color) => set(() => ({ pinColor: color })),
+	penWidth: 10,
+	setPenWidth: (width) => set(() => ({ penWidth: width })),
 }));

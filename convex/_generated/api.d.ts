@@ -9,6 +9,7 @@
  */
 
 import type * as campaigns from "../campaigns.js";
+import type * as drawings from "../drawings.js";
 import type * as migrations from "../migrations.js";
 import type * as pins from "../pins.js";
 import type * as seedHelpers from "../seedHelpers.js";
@@ -23,6 +24,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   campaigns: typeof campaigns;
+  drawings: typeof drawings;
   migrations: typeof migrations;
   pins: typeof pins;
   seedHelpers: typeof seedHelpers;

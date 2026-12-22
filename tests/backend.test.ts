@@ -152,3 +152,54 @@ describe("pins", () => {
 		expect(pins[0].campaignId).toBe(campaigns[0]._id);
 	});
 });
+
+describe("drawings", () => {
+	const point = { latitude: 51, longitude: 13 };
+
+	it("stores points and lines per campaign and erases them", async () => {
+		const t = setup();
+		const campaignId = await t.mutation(api.campaigns.add, campaign);
+		const otherId = await t.mutation(api.campaigns.add, campaign);
+		const style = { campaignId, color: "red", width: 10 };
+		const dot = { ...style, points: [point] };
+		const line = {
+			...style,
+			points: [point, { latitude: 52, longitude: 14 }, point],
+		};
+		const id = await t.mutation(api.drawings.add, dot);
+		await t.mutation(api.drawings.add, line);
+		expect(await t.query(api.drawings.list, { campaignId })).toMatchObject([
+			dot,
+			line,
+		]);
+		expect(await t.query(api.drawings.list, { campaignId: otherId })).toEqual(
+			[],
+		);
+		await t.mutation(api.drawings.remove, { id });
+		await t.mutation(api.drawings.remove, { id });
+		expect(await t.query(api.drawings.list, { campaignId })).toMatchObject([
+			line,
+		]);
+	});
+
+	it.each([
+		{ points: [] },
+		{ points: Array.from({ length: 2001 }, () => point) },
+		{ points: [point, { latitude: 91, longitude: 13 }] },
+		{ color: "constructor" },
+		{ width: 7 },
+	])("rejects invalid drawings (%#)", async (invalid) => {
+		const t = setup();
+		const campaignId = await t.mutation(api.campaigns.add, campaign);
+		await expect(
+			t.mutation(api.drawings.add, {
+				campaignId,
+				points: [point],
+				color: "red",
+				width: 10,
+				...invalid,
+			}),
+		).rejects.toThrow();
+		expect(await t.query(api.drawings.list, { campaignId })).toEqual([]);
+	});
+});

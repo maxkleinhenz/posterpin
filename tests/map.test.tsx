@@ -81,6 +81,10 @@ vi.mock("../src/routes/campaigns/$campaignId/-components/pin-layer", () => ({
 	tookDownSourceId: "down-source",
 	plannedSourceId: "planned-source",
 }));
+vi.mock(
+	"../src/routes/campaigns/$campaignId/-components/drawing-layer",
+	() => ({ default: () => null }),
+);
 vi.mock("../src/routes/campaigns/$campaignId/-components/map-control", () => ({
 	default: ({ geolocation }: { geolocation: Record<string, unknown> }) => {
 		state.location = geolocation;
@@ -105,6 +109,7 @@ vi.mock(
 import type { Id } from "../convex/_generated/dataModel";
 import { colors } from "../src/colors";
 import { TooltipProvider } from "../src/components/ui/tooltip";
+import { drawingCursors } from "../src/lib/drawing-cursors";
 import { MapSheetLayout } from "../src/routes/campaigns/$campaignId/-components/map-sheet-layout";
 import PinSettingsPopup from "../src/routes/campaigns/$campaignId/-components/pin-settings";
 import { Route } from "../src/routes/campaigns/$campaignId/index";
@@ -223,6 +228,22 @@ it("updates the cursor for mode changes and hover", () => {
 	act(() => useAppStore.getState().setMode({ mode: "none" }));
 	act(() => useAppStore.getState().setMode({ mode: "planning" }));
 	expect(state.props.cursor).toBe("crosshair");
+});
+
+it("leaves pins alone while drawing", () => {
+	useAppStore.getState().setMode({ mode: "drawing", tool: "pen" });
+	show();
+	expect(state.props.cursor).toBe(drawingCursors.pen);
+	expect(state.props.doubleClickZoom).toBe(false);
+	fire("onMouseEnter", event("mouseenter"));
+	expect(state.props.cursor).toBe(drawingCursors.pen);
+	fire("onClick", event("click"));
+	expect(useAppStore.getState().mode).toEqual({ mode: "drawing", tool: "pen" });
+	expect(state.add).not.toHaveBeenCalled();
+	act(() =>
+		useAppStore.getState().setMode({ mode: "drawing", tool: "eraser" }),
+	);
+	expect(state.props.cursor).toBe(drawingCursors.eraser);
 });
 
 it("does not create invisible planned pins after filters change", () => {

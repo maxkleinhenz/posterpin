@@ -29,6 +29,21 @@ it("entering planning mode makes the chosen color and planned pins visible", () 
 	expect(pinFilter.colors[pinColor]).toBe(true);
 });
 
+it("picking up the pen makes its color visible but leaves pin statuses alone", () => {
+	useAppStore.setState({
+		pinColor: "blue",
+		pinFilter: {
+			...defaultFilter,
+			planned: false,
+			colors: { ...defaultFilter.colors, blue: false, red: false },
+		},
+	});
+	useAppStore.getState().setMode({ mode: "drawing", tool: "pen" });
+	const { pinFilter } = useAppStore.getState();
+	expect(pinFilter.planned).toBe(false);
+	expect(pinFilter.colors).toMatchObject({ blue: true, red: false });
+});
+
 it("classifies legacy missing timestamps consistently and normalizes unsupported colors", () => {
 	expect(getPinStatus({})).toBe("planned");
 	expect(getPinStatus({ hangAt: 100 })).toBe("hung");

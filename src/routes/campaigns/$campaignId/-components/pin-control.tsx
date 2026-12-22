@@ -12,6 +12,7 @@ import { type GeolocationState, hasFreshLocation } from "@/lib/use-geolocation";
 import { useAddPinMutation } from "@/queries/pins";
 import { useAppStore } from "@/store/app-store";
 
+import DrawingControl from "./drawing-control";
 import PinColorPopover from "./pin-color-popover";
 
 export default function PinControl({
@@ -34,6 +35,8 @@ export default function PinControl({
 		})),
 	);
 	const canPlan = pinFilter.planned && pinFilter.colors[pinColor];
+
+	if (mode.mode === "drawing") return <DrawingControl tool={mode.tool} />;
 
 	if (mode.mode === "planning") {
 		return (

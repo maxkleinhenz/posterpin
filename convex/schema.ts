@@ -15,6 +15,13 @@ const schema = defineSchema({
 	})
 		.index("by_campaign", ["campaignId"])
 		.index("by_hang_at", ["hangAt"]),
+	// Pen strokes for planning. A single point is a dot, several form a line.
+	drawings: defineTable({
+		campaignId: v.id("campaigns"),
+		points: v.array(v.object({ longitude: v.number(), latitude: v.number() })),
+		color: v.string(),
+		width: v.number(),
+	}).index("by_campaign", ["campaignId"]),
 	campaigns: defineTable({
 		name: v.string(),
 		description: v.optional(v.string()),
@@ -63,6 +70,9 @@ export const updatePinColorSchema = v.object({
 	color: pin.fields.color,
 });
 export type UpdatePinColor = Infer<typeof updatePinColorSchema>;
+
+export const insertDrawingSchema = schema.tables.drawings.validator;
+export type InsertDrawing = Infer<typeof insertDrawingSchema>;
 
 export type Campaign = Doc<"campaigns">;
 const campaign = schema.tables.campaigns.validator;

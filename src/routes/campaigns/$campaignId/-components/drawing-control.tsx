@@ -1,0 +1,87 @@
+import { Eraser } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
+
+import { Button } from "@/components/ui/button";
+import { useAppStore } from "@/store/app-store";
+
+import { penWidths } from "../../../../../shared/drawings";
+import PinColorPopover from "./pin-color-popover";
+
+export default function DrawingControl({ tool }: { tool: "pen" | "eraser" }) {
+	const {
+		setMode,
+		pinColor,
+		setPinColor,
+		penWidth,
+		setPenWidth,
+		isColorVisible,
+	} = useAppStore(
+		useShallow((state) => ({
+			setMode: state.setMode,
+			pinColor: state.pinColor,
+			setPinColor: state.setPinColor,
+			penWidth: state.penWidth,
+			setPenWidth: state.setPenWidth,
+			isColorVisible: state.pinFilter.colors[state.pinColor],
+		})),
+	);
+	const erasing = tool === "eraser";
+
+	return (
+		<div className="absolute bottom-10 inset-x-0 flex px-16 flex-col items-center gap-2 pointer-events-none *:pointer-events-auto">
+			<output className="bg-blue-600 text-white text-center text-sm px-4 py-2 rounded-md shadow-md">
+				{erasing
+					? "Tippe auf Zeichnungen oder ziehe darüber, um sie zu löschen. Zwei Finger bewegen die Karte."
+					: !isColorVisible
+						? "Bitte eine Farbe in den Einstellungen einblenden."
+						: "Ziehe für eine Linie, tippe für einen Punkt. Zwei Finger bewegen die Karte."}
+			</output>
+			<div className="flex items-center gap-1 p-1 bg-background rounded-md shadow-md">
+				{penWidths.map(({ value, label }) => {
+					const selected = !erasing && penWidth === value;
+					return (
+						<Button
+							key={value}
+							variant={selected ? "default" : "ghost"}
+							size="icon-lg"
+							aria-label={`Strichstärke: ${label}`}
+							aria-pressed={selected}
+							onClick={() => {
+								setPenWidth(value);
+								setMode({ mode: "drawing", tool: "pen" });
+							}}
+						>
+							<span
+								className="w-5 rounded-full bg-current"
+								style={{ height: value }}
+							/>
+						</Button>
+					);
+				})}
+				<Button
+					variant={erasing ? "default" : "ghost"}
+					size="icon-lg"
+					aria-label="Radierer"
+					aria-pressed={erasing}
+					onClick={() =>
+						setMode({ mode: "drawing", tool: erasing ? "pen" : "eraser" })
+					}
+				>
+					<Eraser className="size-5" />
+				</Button>
+				<PinColorPopover
+					selectedColor={pinColor}
+					onSelectColor={(color) => {
+						setPinColor(color);
+						setMode({ mode: "drawing", tool: "pen" });
+					}}
+					description="Wähle eine Farbe für den Stift aus."
+					wheelClassName="size-6"
+				/>
+			</div>
+			<Button variant="outline" onClick={() => setMode({ mode: "none" })}>
+				Beenden
+			</Button>
+		</div>
+	);
+}
