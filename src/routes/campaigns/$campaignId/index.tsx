@@ -257,7 +257,7 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 								<Marker
 									longitude={geolocation.longitude}
 									latitude={geolocation.latitude}
-									anchor="bottom"
+									anchor="center"
 								>
 									<div className="size-5 rounded-full bg-blue-600 border-2 border-white shadow-md"></div>
 								</Marker>
