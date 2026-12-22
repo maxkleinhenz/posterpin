@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	hasFreshLocation,
+	LOCATION_REFRESH_MS,
 	MAX_LOCATION_AGE_MS,
 	useGeolocation,
 } from "../src/lib/use-geolocation";
@@ -11,6 +12,7 @@ import {
 let success: PositionCallback;
 let failure: PositionErrorCallback;
 const clearWatch = vi.fn();
+const getCurrentPosition = vi.fn();
 const position = () =>
 	({
 		coords: {
@@ -36,6 +38,7 @@ beforeEach(() => {
 				return 7;
 			}),
 			clearWatch,
+			getCurrentPosition,
 		},
 	});
 });
@@ -43,54 +46,104 @@ afterEach(() => {
 	cleanup();
 	vi.useRealTimers();
 	vi.clearAllMocks();
+	getCurrentPosition.mockReset();
 });
 
 describe("GPS freshness", () => {
-	it("invalidates old coordinates when GPS reports an error", () => {
+	it("keeps a recent fix through temporary errors until it expires", () => {
 		const { result } = renderHook(() => useGeolocation({ autoStart: true }));
-		expect(hasFreshLocation(result.current)).toBe(false);
 		act(() => success(position()));
-		expect(hasFreshLocation(result.current)).toBe(true);
 		act(() =>
-			failure({ code: 2, message: "Unavailable" } as GeolocationPositionError),
+			failure({ code: 3, message: "Timeout" } as GeolocationPositionError),
 		);
+		expect(hasFreshLocation(result.current)).toBe(true);
+		act(() => vi.advanceTimersByTime(MAX_LOCATION_AGE_MS));
 		expect(result.current.latitude).toBeNull();
 		expect(hasFreshLocation(result.current)).toBe(false);
+		// The reason stays available, and the retry button is enabled.
+		expect(result.current.error?.code).toBe(3);
+		expect(result.current.loading).toBe(false);
 	});
 
-	it("refreshes an expired fix without waiting for movement, bypassing cached positions", () => {
+	it("drops the fix and stops polling when access is denied", () => {
+		const { result } = renderHook(() => useGeolocation({ autoStart: true }));
+		act(() => success(position()));
+		act(() =>
+			failure({ code: 1, message: "Denied" } as GeolocationPositionError),
+		);
+		expect(result.current.latitude).toBeNull();
+		act(() => vi.advanceTimersByTime(MAX_LOCATION_AGE_MS));
+		expect(getCurrentPosition).not.toHaveBeenCalled();
+	});
+
+	it("stays available while stationary, without restarting the watch", () => {
+		getCurrentPosition.mockImplementation((onSuccess: PositionCallback) =>
+			onSuccess(position()),
+		);
 		const { result } = renderHook(() =>
 			useGeolocation({ autoStart: true, maximumAge: 10_000 }),
 		);
 		act(() => success(position()));
-		act(() => vi.advanceTimersByTime(MAX_LOCATION_AGE_MS));
-		expect(result.current.latitude).toBeNull();
-		expect(hasFreshLocation(result.current)).toBe(false);
-		expect(result.current.loading).toBe(true);
-		expect(clearWatch).toHaveBeenCalledWith(7);
-		expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2);
-		expect(navigator.geolocation.watchPosition).toHaveBeenLastCalledWith(
+		for (let elapsed = 0; elapsed < MAX_LOCATION_AGE_MS * 4; elapsed += 1000) {
+			act(() => vi.advanceTimersByTime(1000));
+			expect(hasFreshLocation(result.current)).toBe(true);
+		}
+		expect(getCurrentPosition).toHaveBeenLastCalledWith(
 			expect.any(Function),
 			expect.any(Function),
 			expect.objectContaining({ maximumAge: 0 }),
 		);
-		act(() => success(position()));
-		expect(hasFreshLocation(result.current)).toBe(true);
-		expect(result.current.loading).toBe(false);
+		expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1);
 	});
 
-	it("stops restarting the watch when the platform replays an expired fix", () => {
+	it("does not poll while the permission prompt is still open", () => {
+		renderHook(() => useGeolocation({ autoStart: true }));
+		act(() => vi.advanceTimersByTime(MAX_LOCATION_AGE_MS));
+		expect(getCurrentPosition).not.toHaveBeenCalled();
+	});
+
+	it("recovers by itself after the fix expired", () => {
+		const { result } = renderHook(() => useGeolocation({ autoStart: true }));
+		act(() => success(position()));
+		act(() => vi.advanceTimersByTime(MAX_LOCATION_AGE_MS));
+		expect(hasFreshLocation(result.current)).toBe(false);
+		getCurrentPosition.mockImplementation((onSuccess: PositionCallback) =>
+			onSuccess(position()),
+		);
+		act(() => vi.advanceTimersByTime(LOCATION_REFRESH_MS));
+		expect(hasFreshLocation(result.current)).toBe(true);
+	});
+
+	it("ignores replayed expired fixes and ones older than the current fix", () => {
 		const { result } = renderHook(() => useGeolocation({ autoStart: true }));
 		const stale = position();
 		act(() => success(stale));
-		act(() => vi.advanceTimersByTime(MAX_LOCATION_AGE_MS));
-		expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2);
-		// The restarted watch hands back the same already-expired position, which
-		// must not spin clearWatch/watchPosition on a zero-length timer.
+		act(() => vi.advanceTimersByTime(1000));
+		const newer = position();
+		act(() => success(newer));
 		act(() => success(stale));
-		act(() => vi.advanceTimersByTime(MAX_LOCATION_AGE_MS * 4));
-		expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2);
+		expect(result.current.timestamp).toBe(newer.timestamp);
+		act(() => vi.advanceTimersByTime(MAX_LOCATION_AGE_MS));
+		act(() => success(stale));
 		expect(hasFreshLocation(result.current)).toBe(false);
+		expect(result.current.loading).toBe(false);
+	});
+
+	it("accepts a fix whose GPS clock runs ahead of the system clock", () => {
+		const { result } = renderHook(() => useGeolocation({ autoStart: true }));
+		act(() => success({ ...position(), timestamp: Date.now() + 2000 }));
+		expect(hasFreshLocation(result.current)).toBe(true);
+	});
+
+	it("restarts the watch on return to the app, keeping a recent fix", () => {
+		const { result } = renderHook(() => useGeolocation({ autoStart: true }));
+		act(() => success(position()));
+		act(() => {
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+		expect(clearWatch).toHaveBeenCalledWith(7);
+		expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2);
+		expect(hasFreshLocation(result.current)).toBe(true);
 	});
 
 	it("allows retry after an error and ignores callbacks from the previous watch", () => {
@@ -151,7 +204,7 @@ describe("GPS freshness", () => {
 		expect(navigator.geolocation.watchPosition).toHaveBeenLastCalledWith(
 			expect.any(Function),
 			expect.any(Function),
-			expect.objectContaining({ timeout: 5000, maximumAge: 0 }),
+			expect.objectContaining({ timeout: 5000 }),
 		);
 	});
 });

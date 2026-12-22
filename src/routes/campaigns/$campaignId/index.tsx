@@ -121,7 +121,7 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 	const geolocation = useGeolocation({
 		enableHighAccuracy: true,
 		maximumAge: 10000,
-		timeout: 5000,
+		timeout: 15000,
 		autoStart: true,
 	});
 
