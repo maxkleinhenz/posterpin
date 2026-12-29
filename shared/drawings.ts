@@ -13,3 +13,6 @@ export function isPenWidth(value: number): value is PenWidth {
 
 // Keeps a single drawing far below Convex's document and array size limits.
 export const MAX_DRAWING_POINTS = 2000;
+
+export const MIN_POLYGON_CORNERS = 3;
+export const MAX_CIRCLE_RADIUS_M = 1_000_000;

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
+import { booleanPointInPolygon, kinks } from "@turf/turf";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -7,7 +8,11 @@ const state = vi.hoisted(() => ({
 	handlers: {} as Record<string, (event: unknown) => void>,
 	drawings: [] as unknown[],
 	sources: {} as Record<string, GeoJSON.FeatureCollection>,
-	features: [] as { x?: number; properties: { id: string } }[],
+	features: [] as {
+		x?: number;
+		layer?: string;
+		properties: { id: string };
+	}[],
 	add: vi.fn(),
 	panBy: vi.fn(),
 	remove: vi.fn(),
@@ -27,6 +32,10 @@ vi.mock("react-map-gl/maplibre", () => {
 		getCanvasContainer: () => state.container,
 		// One pixel is a thousandth of a degree.
 		unproject: ([x, y]: [number, number]) => ({ lng: x / 1000, lat: y / 1000 }),
+		project: ([lng, lat]: [number, number]) => ({
+			x: lng * 1000,
+			y: lat * 1000,
+		}),
 		getZoom: () => 16,
 		panBy: state.panBy,
 		on: (type: string, handler: (event: unknown) => void) => {
@@ -35,8 +44,14 @@ vi.mock("react-map-gl/maplibre", () => {
 		off: (type: string) => {
 			delete state.handlers[type];
 		},
-		queryRenderedFeatures: ([[left], [right]]: [number, number][]) =>
-			state.features.filter(({ x = left }) => x >= left && x <= right),
+		queryRenderedFeatures: (
+			[[left], [right]]: [number, number][],
+			{ layers }: { layers: string[] },
+		) =>
+			state.features.filter(
+				({ x = left, layer = "drawings-line" }) =>
+					x >= left && x <= right && layers.includes(layer),
+			),
 	};
 	return {
 		useMap: () => ({ current: map }),
@@ -51,7 +66,11 @@ vi.mock("react-map-gl/maplibre", () => {
 import type { Id } from "../convex/_generated/dataModel";
 import { simplifyStroke } from "../src/lib/simplify-stroke";
 import DrawingLayer from "../src/routes/campaigns/$campaignId/-components/drawing-layer";
-import { defaultFilter, useAppStore } from "../src/store/app-store";
+import {
+	defaultFilter,
+	type DrawingTool,
+	useAppStore,
+} from "../src/store/app-store";
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -91,6 +110,14 @@ function pointer(
 	});
 	Object.assign(event, { pointerId: 1, pointerType: "touch", ...init });
 	act(() => void state.container.dispatchEvent(event));
+}
+
+function tap(x: number, y: number) {
+	pointer("pointerdown", x, y);
+	pointer("pointerup", x, y);
+}
+function pickTool(tool: DrawingTool) {
+	act(() => useAppStore.getState().setMode({ mode: "drawing", tool }));
 }
 
 it("draws a bent line in the selected color and width", () => {
@@ -151,8 +178,7 @@ it("hides drawings whose color is filtered out and does not draw in it", () => {
 		}),
 	);
 	expect(shown()).toEqual(["red"]);
-	pointer("pointerdown", 0, 0);
-	pointer("pointerup", 0, 0);
+	tap(0, 0);
 	expect(state.add).not.toHaveBeenCalled();
 });
 
@@ -246,26 +272,18 @@ it("draws a new stroke once Space is released with the button still down", () =>
 });
 
 it("erases saved drawings only", () => {
-	act(() =>
-		useAppStore.getState().setMode({ mode: "drawing", tool: "eraser" }),
-	);
-	const click = () => {
-		pointer("pointerdown", 1, 1);
-		pointer("pointerup", 1, 1);
-	};
-	click();
+	pickTool("eraser");
+	tap(1, 1);
 	state.features = [{ properties: { id: "optimistic-1" } }];
-	click();
+	tap(1, 1);
 	expect(state.remove).not.toHaveBeenCalled();
 	state.features = [{ properties: { id: "drawing-id" } }];
-	click();
+	tap(1, 1);
 	expect(state.remove).toHaveBeenCalledExactlyOnceWith({ id: "drawing-id" });
 });
 
 it("erases every drawing the held pointer passes over, once each", () => {
-	act(() =>
-		useAppStore.getState().setMode({ mode: "drawing", tool: "eraser" }),
-	);
+	pickTool("eraser");
 	state.features = [0, 100, 200, 400].map((x) => ({
 		x,
 		properties: { id: `at-${x}` },
@@ -285,15 +303,258 @@ it("erases every drawing the held pointer passes over, once each", () => {
 });
 
 it("erases nothing when a second finger moves the map", () => {
-	act(() =>
-		useAppStore.getState().setMode({ mode: "drawing", tool: "eraser" }),
-	);
+	pickTool("eraser");
 	state.features = [{ properties: { id: "drawing-id" } }];
 	pointer("pointerdown", 0, 0);
 	pointer("pointerdown", 90, 0, { pointerId: 2 });
 	pointer("pointermove", 50, 0);
 	pointer("pointerup", 50, 0);
 	expect(state.remove).not.toHaveBeenCalled();
+});
+
+const drafted = () => state.sources["drawing-draft-source"].features;
+
+it("draws a circle from its center to the pointer", () => {
+	pickTool("circle");
+	pointer("pointerdown", 0, 0);
+	pointer("pointermove", 0, 100);
+	expect(drafted().map((f) => f.properties?.part)).toEqual(["area", "stroke"]);
+	pointer("pointerup", 0, 100);
+	expect(state.add).toHaveBeenCalledOnce();
+	const { radius, ...circle } = state.add.mock.calls[0][0];
+	expect(circle).toEqual({
+		campaignId: "campaign",
+		shape: "circle",
+		color: "red",
+		width: 16,
+		points: [{ longitude: 0, latitude: 0 }],
+	});
+	// A tenth of a degree of latitude.
+	expect(radius).toBeGreaterThan(11_000);
+	expect(radius).toBeLessThan(11_200);
+});
+
+it("saves no circle for a tap, a return to the center or a second finger", () => {
+	pickTool("circle");
+	tap(10, 10);
+	pointer("pointerdown", 0, 0);
+	pointer("pointermove", 50, 0);
+	pointer("pointermove", 1, 0);
+	pointer("pointerup", 1, 0);
+	pointer("pointerdown", 0, 0);
+	pointer("pointermove", 50, 0);
+	pointer("pointerdown", 90, 0, { pointerId: 2 });
+	pointer("pointerup", 90, 0, { pointerId: 2 });
+	pointer("pointerup", 50, 0);
+	expect(state.add).not.toHaveBeenCalled();
+	expect(drafted()).toEqual([]);
+});
+
+it("closes a polygon with a tap on its first corner", () => {
+	pickTool("polygon");
+	tap(0, 0);
+	tap(100, 0);
+	// Too few corners to close it yet.
+	tap(100, 2);
+	expect(state.add).not.toHaveBeenCalled();
+	tap(100, 100);
+	expect(drafted().map((f) => f.geometry.type)).toEqual([
+		"LineString",
+		"Point",
+	]);
+	tap(5, 5);
+	expect(state.add.mock.calls.map(([drawing]) => drawing)).toEqual([
+		{
+			campaignId: "campaign",
+			shape: "polygon",
+			color: "red",
+			width: 16,
+			points: [
+				{ longitude: 0, latitude: 0 },
+				{ longitude: 0.1, latitude: 0 },
+				{ longitude: 0.1, latitude: 0.1 },
+			],
+		},
+	]);
+	// The next tap starts a new one.
+	tap(300, 300);
+	expect(drafted().map((f) => f.geometry.type)).toEqual(["Point"]);
+});
+
+it("pulls polygon corners into place and closes with a double tap", () => {
+	pickTool("polygon");
+	pointer("pointerdown", 0, 0);
+	pointer("pointermove", 50, 0);
+	pointer("pointermove", 100, 0);
+	pointer("pointerup", 100, 0);
+	// Moving the map with two fingers leaves the corners alone.
+	pointer("pointerdown", 200, 200);
+	pointer("pointermove", 250, 250);
+	pointer("pointerdown", 90, 0, { pointerId: 2 });
+	pointer("pointerup", 90, 0, { pointerId: 2 });
+	pointer("pointerup", 250, 250);
+	tap(100, 100);
+	tap(100, 100);
+	expect(state.add.mock.calls.map(([drawing]) => drawing.points)).toEqual([
+		[
+			{ longitude: 0, latitude: 0 },
+			{ longitude: 0.1, latitude: 0 },
+			{ longitude: 0.1, latitude: 0.1 },
+		],
+	]);
+});
+
+it("applies a new color to the open polygon and drops it with the tool", () => {
+	pickTool("polygon");
+	tap(0, 0);
+	tap(100, 0);
+	const [before] = drafted();
+	act(() => useAppStore.getState().setPinColor("blue"));
+	pickTool("polygon");
+	expect(drafted()).toHaveLength(2);
+	expect(drafted()[0].properties?.color).not.toBe(before.properties?.color);
+	pickTool("pen");
+	expect(drafted()).toEqual([]);
+	expect(state.add).not.toHaveBeenCalled();
+});
+
+it("shows saved shapes as areas and hides them with their color", () => {
+	const point = { latitude: 51, longitude: 13 };
+	state.drawings = [
+		{
+			_id: "circle",
+			shape: "circle",
+			color: "yellow",
+			width: 5,
+			points: [point],
+			radius: 100,
+		},
+		{
+			_id: "polygon",
+			shape: "polygon",
+			color: "blue",
+			width: 5,
+			points: [
+				point,
+				{ latitude: 52, longitude: 13 },
+				{ ...point, longitude: 14 },
+			],
+		},
+	];
+	const show = (colors: Partial<typeof defaultFilter.colors>) => {
+		act(() =>
+			useAppStore.setState({
+				pinFilter: {
+					...defaultFilter,
+					colors: { ...defaultFilter.colors, ...colors },
+				},
+			}),
+		);
+		return state.sources["drawings-source"].features.map((f) => [
+			f.properties?.id,
+			f.properties?.part,
+		]);
+	};
+	expect(show({})).toEqual([
+		["circle", "area"],
+		["circle", "stroke"],
+		["polygon", "area"],
+		["polygon", "stroke"],
+	]);
+	expect(show({ yellow: false })).toEqual([
+		["polygon", "area"],
+		["polygon", "stroke"],
+	]);
+	expect(show({ yellow: false, blue: false })).toEqual([]);
+});
+
+function showPolygon(corners: [number, number][]) {
+	state.drawings = [
+		{
+			_id: "polygon",
+			shape: "polygon",
+			color: "red",
+			width: 5,
+			points: corners.map(([longitude, latitude]) => ({ longitude, latitude })),
+		},
+	];
+	// New colors make the layer read the drawings again.
+	const colors = { ...defaultFilter.colors };
+	act(() => useAppStore.setState({ pinFilter: { ...defaultFilter, colors } }));
+	const areas = state.sources["drawings-source"].features.filter(
+		(f) => f.properties?.part === "area",
+	) as GeoJSON.Feature<GeoJSON.Polygon>[];
+	return {
+		areas,
+		isFilled: (point: [number, number]) =>
+			areas.some((area) => booleanPointInPolygon(point, area)),
+	};
+}
+
+it("fills only the inside of a polygon that crosses itself", () => {
+	// Traced from a real drawing whose fill leaked out at the top right.
+	const { areas, isFilled } = showPolygon([
+		[0.255, -0.295],
+		[0.313, -0.202],
+		[0.218, -0.168],
+		[0.152, -0.236],
+		[0.272, -0.368],
+		[0.538, -0.333],
+		[0.538, -0.092],
+		[0.038, -0.18],
+		[0.361, -0.03],
+		[0.519, -0.287],
+	]);
+	expect(isFilled([0.45, -0.075])).toBe(false);
+	expect(isFilled([0.4, -0.2])).toBe(false);
+	expect(isFilled([0.3, -0.1])).toBe(true);
+	expect(isFilled([0.5, -0.2])).toBe(true);
+	expect(isFilled([0.23, -0.23])).toBe(true);
+	// MapLibre can only be trusted with parts that do not cross themselves.
+	expect(areas).toHaveLength(2);
+	for (const area of areas) expect(kinks(area).features).toEqual([]);
+});
+
+it("still shows a polygon with two corners in the same place", () => {
+	const { isFilled } = showPolygon([
+		[0, 0],
+		[2, 0],
+		[1, 1],
+		[2, 2],
+		[0, 2],
+		[1, 1],
+	]);
+	expect(isFilled([1, 0.5])).toBe(true);
+});
+
+it("does not draw shapes in a hidden color", () => {
+	for (const tool of ["circle", "polygon"] as const) {
+		pickTool(tool);
+		act(() =>
+			useAppStore.setState({
+				pinFilter: {
+					...defaultFilter,
+					colors: { ...defaultFilter.colors, red: false },
+				},
+			}),
+		);
+		pointer("pointerdown", 0, 0);
+		pointer("pointermove", 50, 0);
+		pointer("pointerup", 50, 0);
+		expect(drafted()).toEqual([]);
+	}
+	expect(state.add).not.toHaveBeenCalled();
+});
+
+it("erases an area by a tap inside, but not by dragging across it", () => {
+	pickTool("eraser");
+	state.features = [{ layer: "drawings-fill", properties: { id: "area" } }];
+	pointer("pointerdown", 0, 0);
+	pointer("pointermove", 50, 0);
+	pointer("pointerup", 50, 0);
+	expect(state.remove).not.toHaveBeenCalled();
+	tap(0, 0);
+	expect(state.remove).toHaveBeenCalledExactlyOnceWith({ id: "area" });
 });
 
 it("drops redundant points and respects the point limit", () => {

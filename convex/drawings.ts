@@ -1,8 +1,13 @@
 import { ConvexError, v } from "convex/values";
 
-import { isPenWidth, MAX_DRAWING_POINTS } from "../shared/drawings";
+import {
+	isPenWidth,
+	MAX_CIRCLE_RADIUS_M,
+	MAX_DRAWING_POINTS,
+	MIN_POLYGON_CORNERS,
+} from "../shared/drawings";
 import { mutation, query } from "./_generated/server";
-import { insertDrawingSchema } from "./schema";
+import { type InsertDrawing, insertDrawingSchema } from "./schema";
 import {
 	requireCampaign,
 	validateColor,
@@ -20,6 +25,23 @@ export const list = query({
 	},
 });
 
+function validateShape({ shape, points, radius }: InsertDrawing) {
+	if (shape === "circle") {
+		if (points.length !== 1)
+			throw new ConvexError("Ein Kreis braucht genau einen Mittelpunkt.");
+		// Written so that NaN is rejected as well.
+		if (!(radius !== undefined && radius > 0 && radius <= MAX_CIRCLE_RADIUS_M))
+			throw new ConvexError("Ungültiger Radius.");
+		return;
+	}
+	if (radius !== undefined)
+		throw new ConvexError("Nur Kreise haben einen Radius.");
+	if (shape === "polygon" && points.length < MIN_POLYGON_CORNERS)
+		throw new ConvexError(
+			`Eine Fläche braucht mindestens ${MIN_POLYGON_CORNERS} Ecken.`,
+		);
+}
+
 export const add = mutation({
 	args: insertDrawingSchema,
 	handler: async (ctx, args) => {
@@ -29,6 +51,7 @@ export const add = mutation({
 			);
 		for (const point of args.points)
 			validateCoordinates(point.latitude, point.longitude);
+		validateShape(args);
 		validateColor(args.color);
 		if (!isPenWidth(args.width))
 			throw new ConvexError("Unbekannte Strichstärke.");

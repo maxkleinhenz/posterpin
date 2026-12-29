@@ -182,12 +182,42 @@ describe("drawings", () => {
 		]);
 	});
 
+	it("stores circles and polygons", async () => {
+		const t = setup();
+		const campaignId = await t.mutation(api.campaigns.add, campaign);
+		const style = { campaignId, color: "red", width: 10 };
+		const shapes = [
+			{ ...style, shape: "circle" as const, points: [point], radius: 250 },
+			{
+				...style,
+				shape: "polygon" as const,
+				points: [
+					point,
+					{ latitude: 52, longitude: 13 },
+					{ latitude: 52, longitude: 14 },
+				],
+			},
+		];
+		for (const shape of shapes) await t.mutation(api.drawings.add, shape);
+		expect(await t.query(api.drawings.list, { campaignId })).toMatchObject(
+			shapes,
+		);
+	});
+
 	it.each([
 		{ points: [] },
 		{ points: Array.from({ length: 2001 }, () => point) },
 		{ points: [point, { latitude: 91, longitude: 13 }] },
 		{ color: "constructor" },
 		{ width: 7 },
+		{ radius: 100 },
+		{ shape: "circle" as const },
+		{ shape: "circle" as const, radius: 0 },
+		{ shape: "circle" as const, radius: Number.NaN },
+		{ shape: "circle" as const, radius: 1_000_001 },
+		{ shape: "circle" as const, radius: 100, points: [point, point] },
+		{ shape: "polygon" as const, points: [point, point] },
+		{ shape: "polygon" as const, points: [point, point, point], radius: 100 },
 	])("rejects invalid drawings (%#)", async (invalid) => {
 		const t = setup();
 		const campaignId = await t.mutation(api.campaigns.add, campaign);

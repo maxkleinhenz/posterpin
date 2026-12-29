@@ -1,14 +1,35 @@
 import { useMediaQuery } from "@uidotdev/usehooks";
-import { Eraser, X } from "lucide-react";
+import { Circle, Eraser, Pencil, Pentagon, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
 import { Button } from "@/components/ui/button";
-import { useAppStore } from "@/store/app-store";
+import { type DrawingTool, useAppStore } from "@/store/app-store";
 
 import { penWidths } from "../../../../../shared/drawings";
 import PinColorPopover from "./pin-color-popover";
 
-export default function DrawingControl({ tool }: { tool: "pen" | "eraser" }) {
+const drawingTools = [
+	{
+		value: "pen",
+		label: "Stift",
+		Icon: Pencil,
+		hint: "Ziehe für eine Linie, tippe für einen Punkt.",
+	},
+	{
+		value: "circle",
+		label: "Kreis",
+		Icon: Circle,
+		hint: "Ziehe vom Mittelpunkt nach außen für einen Kreis.",
+	},
+	{
+		value: "polygon",
+		label: "Fläche",
+		Icon: Pentagon,
+		hint: "Tippe die Ecken der Fläche an und zum Abschließen wieder die erste.",
+	},
+] as const;
+
+export default function DrawingControl({ tool }: { tool: DrawingTool }) {
 	const {
 		setMode,
 		pinColor,
@@ -31,6 +52,10 @@ export default function DrawingControl({ tool }: { tool: "pen" | "eraser" }) {
 		? "Zwei Finger bewegen die Karte."
 		: "Mit gedrückter Leertaste oder mittlerer Maustaste bewegst du die Karte.";
 	const erasing = tool === "eraser";
+	// Picking a color or width puts the eraser away, but keeps any other tool.
+	const activeTool =
+		drawingTools.find(({ value }) => value === tool) ?? drawingTools[0];
+	const draw = () => setMode({ mode: "drawing", tool: activeTool.value });
 
 	return (
 		<div className="absolute bottom-10 inset-x-0 flex pl-2 pr-16 sm:px-16 flex-col items-center gap-2 pointer-events-none *:pointer-events-auto">
@@ -39,9 +64,21 @@ export default function DrawingControl({ tool }: { tool: "pen" | "eraser" }) {
 					? `Tippe auf Zeichnungen oder ziehe darüber, um sie zu löschen. ${panHint}`
 					: !isColorVisible
 						? "Bitte eine Farbe in den Einstellungen einblenden."
-						: `Ziehe für eine Linie, tippe für einen Punkt. ${panHint}`}
+						: `${activeTool.hint} ${panHint}`}
 			</output>
 			<div className="flex flex-wrap items-center justify-center gap-1 p-1 bg-background rounded-md shadow-md">
+				{drawingTools.map(({ value, label, Icon }) => (
+					<Button
+						key={value}
+						variant={tool === value ? "default" : "ghost"}
+						size="icon-lg"
+						aria-label={label}
+						aria-pressed={tool === value}
+						onClick={() => setMode({ mode: "drawing", tool: value })}
+					>
+						<Icon className="size-5" />
+					</Button>
+				))}
 				{penWidths.map(({ value, label }) => {
 					const selected = !erasing && penWidth === value;
 					return (
@@ -53,7 +90,7 @@ export default function DrawingControl({ tool }: { tool: "pen" | "eraser" }) {
 							aria-pressed={selected}
 							onClick={() => {
 								setPenWidth(value);
-								setMode({ mode: "drawing", tool: "pen" });
+								draw();
 							}}
 						>
 							<span
@@ -78,9 +115,9 @@ export default function DrawingControl({ tool }: { tool: "pen" | "eraser" }) {
 					selectedColor={pinColor}
 					onSelectColor={(color) => {
 						setPinColor(color);
-						setMode({ mode: "drawing", tool: "pen" });
+						draw();
 					}}
-					description="Wähle eine Farbe für den Stift aus."
+					description="Wähle eine Farbe zum Zeichnen aus."
 					wheelClassName="size-6"
 				/>
 				<Button

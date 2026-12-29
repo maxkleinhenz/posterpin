@@ -15,12 +15,17 @@ const schema = defineSchema({
 	})
 		.index("by_campaign", ["campaignId"])
 		.index("by_hang_at", ["hangAt"]),
-	// Pen strokes for planning. A single point is a dot, several form a line.
+	// Drawings for planning. Without a shape they are pen strokes: a single point
+	// is a dot, several form a line. A circle has its center as the only point,
+	// and the points of a polygon are its corners, without repeating the first.
 	drawings: defineTable({
 		campaignId: v.id("campaigns"),
+		shape: v.optional(v.union(v.literal("circle"), v.literal("polygon"))),
 		points: v.array(v.object({ longitude: v.number(), latitude: v.number() })),
 		color: v.string(),
 		width: v.number(),
+		// In meters, for circles only.
+		radius: v.optional(v.number()),
 	}).index("by_campaign", ["campaignId"]),
 	campaigns: defineTable({
 		name: v.string(),

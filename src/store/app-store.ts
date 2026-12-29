@@ -5,6 +5,8 @@ import { colors, type PinColor } from "@/colors";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { PenWidth } from "../../shared/drawings";
 
+export type DrawingTool = "pen" | "circle" | "polygon" | "eraser";
+
 export type Mode =
 	| {
 			mode: "menu";
@@ -21,7 +23,7 @@ export type Mode =
 	  }
 	| {
 			mode: "drawing";
-			tool: "pen" | "eraser";
+			tool: DrawingTool;
 	  }
 	| {
 			mode: "none";
@@ -82,7 +84,7 @@ export const useAppStore = create<AppState>((set) => ({
 							colors: { ...state.pinFilter.colors, [state.pinColor]: true },
 						},
 					}
-				: mode.mode === "drawing" && mode.tool === "pen"
+				: mode.mode === "drawing" && mode.tool !== "eraser"
 					? {
 							pinFilter: {
 								...state.pinFilter,
