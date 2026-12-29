@@ -31,8 +31,12 @@ function App() {
 
 	return (
 		<main className="mx-auto min-h-screen max-w-6xl px-4 py-8 md:px-8 md:py-12">
-			<header className="mb-10 flex flex-wrap items-center justify-between gap-4">
-				<h1 className="text-xl font-semibold">Kampagnenplaner</h1>
+			<header className="mb-12 flex flex-wrap items-center justify-between gap-4">
+				{/* One step above the section headers. Grows with the screen, as the
+				    single long word cannot wrap on a phone. */}
+				<h1 className="text-[clamp(2rem,10vw,3.75rem)] leading-none font-extrabold tracking-tight">
+					Kampagnenplaner
+				</h1>
 				{campaigns.length > 0 && <CreateCampaign />}
 			</header>
 			{campaigns.length > 0 ? (

@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
 import type { Campaign } from "convex/schema";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { colors } from "@/colors";
@@ -25,11 +25,37 @@ export default function CampaignBoard({
 	now: number;
 }) {
 	const { running, upcoming, ended } = groupCampaigns(campaigns, now);
+	const summaries = new Map(
+		useQueries({
+			queries: campaigns.map(({ _id }) => pinQueries.summary(_id)),
+		}).map(({ data }, index) => [campaigns[index]._id, data]),
+	);
+	// Null while the posters of one of them are not known, instead of a sum that
+	// is too low.
+	function count(group: Campaign[], status: keyof PinSummary) {
+		let sum = 0;
+		for (const { _id } of group) {
+			const summary = summaries.get(_id);
+			if (!summary) return null;
+			sum += summary[status];
+		}
+		return sum;
+	}
+	// Whether posters still hang decides what is left to do. Until that is known,
+	// an ended campaign is called neither overdue nor done.
+	const hungIn = ({ _id }: Campaign) => summaries.get(_id)?.hung;
+	const overdue = ended.filter((campaign) => (hungIn(campaign) ?? 0) > 0);
+	const done = ended.filter((campaign) => hungIn(campaign) === 0);
+	const unknown = ended.filter((campaign) => hungIn(campaign) == null);
 
 	return (
 		<div className="grid grid-cols-1 gap-12">
 			{running.length > 0 && (
-				<Section title="Läuft">
+				<Section
+					title="Läuft"
+					count={count(running, "hung")}
+					label={(count) => (count === 1 ? "hängt" : "hängen")}
+				>
 					<ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] gap-4">
 						{running.map((campaign) => (
 							<CampaignSheet
@@ -43,7 +69,11 @@ export default function CampaignBoard({
 				</Section>
 			)}
 			{upcoming.length > 0 && (
-				<Section title="Demnächst">
+				<Section
+					title="Demnächst"
+					count={count(upcoming, "planned")}
+					label={() => "geplant"}
+				>
 					<ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
 						{upcoming.map((campaign) => (
 							<CampaignSheet
@@ -56,23 +86,63 @@ export default function CampaignBoard({
 					</ul>
 				</Section>
 			)}
-			{ended.length > 0 && (
+			{overdue.length > 0 && (
+				<Section
+					title="Überfällig"
+					count={count(overdue, "hung")}
+					label={() => "abhängen"}
+				>
+					<EndedCampaigns campaigns={overdue} />
+				</Section>
+			)}
+			{unknown.length > 0 && (
 				<Section title="Beendet">
-					<ul className="divide-y border-y">
-						{ended.map((campaign) => (
+					<EndedCampaigns campaigns={unknown} />
+				</Section>
+			)}
+			{done.length > 0 && (
+				<details className="group/done">
+					<summary className="flex min-h-11 cursor-pointer list-none items-center justify-between border-b font-semibold outline-offset-2 outline-foreground focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+						{`Nichts zu tun (${done.length})`}
+						<ChevronDown
+							aria-hidden
+							className="size-5 group-open/done:rotate-180"
+						/>
+					</summary>
+					<ul className="divide-y border-b">
+						{done.map((campaign) => (
 							<EndedCampaign key={campaign._id} campaign={campaign} />
 						))}
 					</ul>
-				</Section>
+				</details>
 			)}
 		</div>
 	);
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+	title,
+	count,
+	label,
+	children,
+}: {
+	title: string;
+	count?: number | null;
+	label?: (count: number) => string;
+	children: ReactNode;
+}) {
 	return (
-		<section className="grid grid-cols-1 gap-3">
-			<h2 className="font-semibold">{title}</h2>
+		<section className="grid grid-cols-1 gap-4">
+			<div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b-4 border-foreground pb-2">
+				<h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+					{title}
+				</h2>
+				{count != null && count > 0 && (
+					<p className="font-semibold tabular-nums">
+						{`${count.toLocaleString("de-DE")} ${count === 1 ? "Plakat" : "Plakate"} ${label?.(count) ?? ""}`}
+					</p>
+				)}
+			</div>
 			{children}
 		</section>
 	);
@@ -114,61 +184,79 @@ function CampaignSheet({
 	const color = colors[normalizePinColor(campaign.color)];
 	const timeLeft = describeTimeLeft(campaign, now);
 	const isRunning = variant === "running";
+	const titleSize = isRunning
+		? "text-3xl leading-none md:text-5xl"
+		: "text-2xl leading-tight";
 
 	return (
 		<li
 			style={{ "--poster": color.rgb } as CSSProperties}
 			className={cn(
 				linkedArea,
-				"flex min-w-0 flex-col justify-between",
+				// Shares its two rows with the cards next to it, so that period and
+				// progress line up no matter how much the others have to show.
+				"row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid",
 				isRunning
-					? ["min-h-72 gap-10 bg-(--poster) p-6 md:p-8", color.text]
-					: "min-h-52 gap-8 border-4 border-(--poster) bg-(--poster)/18 p-5",
+					? ["bg-(--poster) p-6 md:p-8", color.text]
+					: "border-4 border-(--poster) bg-(--poster)/18 p-5",
 			)}
 		>
-			<div className="flex items-start justify-between gap-4">
-				<div className="grid min-w-0 flex-1 grid-cols-1 gap-2">
-					<h3
-						className={cn(
-							"font-extrabold tracking-tight text-balance wrap-break-word hyphens-auto",
-							isRunning
-								? "text-3xl leading-none md:text-5xl"
-								: "text-2xl leading-tight",
+			<div
+				className={cn(
+					"flex flex-col justify-between",
+					isRunning ? "min-h-40 gap-10" : "min-h-24 gap-8",
+				)}
+			>
+				<div className="flex items-baseline justify-between gap-4">
+					<div className="grid min-w-0 flex-1 grid-cols-1 gap-2">
+						<h3
+							className={cn(
+								"font-extrabold tracking-tight text-balance wrap-break-word hyphens-auto",
+								titleSize,
+							)}
+						>
+							<CampaignLink campaign={campaign} />
+						</h3>
+						{campaign.description && (
+							<p className="line-clamp-3 max-w-prose wrap-break-word">
+								{campaign.description}
+							</p>
 						)}
-					>
-						<CampaignLink campaign={campaign} />
-					</h3>
-					{campaign.description && (
-						<p className="line-clamp-3 max-w-prose wrap-break-word">
-							{campaign.description}
-						</p>
-					)}
+					</div>
+					<ChevronRight
+						aria-hidden
+						// Centered on the capitals of the first title line: it stands on the
+						// baseline and moves down by what it is taller than half of them.
+						className={cn(
+							"shrink-0 translate-y-[calc(50%-0.5cap)]",
+							titleSize,
+							isRunning ? "size-8" : "size-6",
+						)}
+					/>
 				</div>
-				<ChevronRight
-					aria-hidden
-					className={cn("shrink-0", isRunning ? "size-8" : "size-6")}
-				/>
-			</div>
-			<div className="grid gap-4">
-				<p className="flex flex-wrap justify-between gap-x-6">
+				<p className="flex flex-wrap-reverse justify-between gap-x-6">
 					<span>
 						<Period campaign={campaign} />
 					</span>
 					{timeLeft && <span className="font-semibold">{timeLeft}</span>}
 				</p>
-				{summary.data ? (
-					<PosterProgress summary={summary.data} />
-				) : (
-					<p>
-						{summary.isError
-							? "Plakate konnten nicht geladen werden."
-							: "Lade Plakate …"}
-					</p>
-				)}
 			</div>
+			{summary.data ? (
+				<PosterProgress summary={summary.data} />
+			) : (
+				<p className={belowNoBar}>
+					{summary.isError
+						? "Plakate konnten nicht geladen werden."
+						: "Lade Plakate …"}
+				</p>
+			)}
 		</li>
 	);
 }
+
+// Keeps text on the line of the legend where there is no bar above it: the bar
+// is 1.25rem high, and 0.375rem away from the legend.
+const belowNoBar = "pt-[1.625rem]";
 
 const posterStates = [
 	{ key: "hung", label: "hängen", swatch: "bg-current" },
@@ -182,11 +270,17 @@ const posterStates = [
 
 function PosterProgress({ summary }: { summary: PinSummary }) {
 	const states = posterStates.filter(({ key }) => summary[key] > 0);
-	if (states.length === 0) return <p>Noch keine Plakate</p>;
+	const isEmpty = states.length === 0;
 
 	return (
-		<div className="grid gap-3">
-			<div aria-hidden className="flex h-5 gap-1">
+		<div className="grid content-start gap-1.5">
+			<div
+				aria-hidden
+				className={cn(
+					"flex h-5 gap-1",
+					isEmpty && "border-2 border-current/25",
+				)}
+			>
 				{states.map(({ key, swatch }) => (
 					<div
 						key={key}
@@ -195,20 +289,34 @@ function PosterProgress({ summary }: { summary: PinSummary }) {
 					/>
 				))}
 			</div>
-			<ul className="flex flex-wrap gap-x-5 gap-y-1">
-				{states.map(({ key, label, swatch }) => (
-					<li key={key} className="flex items-center gap-2">
-						<span aria-hidden className={cn("size-3", swatch)} />
-						<span>
-							<strong className="tabular-nums">
-								{summary[key].toLocaleString("de-DE")}
-							</strong>{" "}
-							{key === "hung" && summary.hung === 1 ? "hängt" : label}
-						</span>
-					</li>
-				))}
-			</ul>
+			{isEmpty ? (
+				<p>Noch keine Plakate</p>
+			) : (
+				<ul className="flex flex-wrap gap-x-5 gap-y-1">
+					{states.map(({ key, label, swatch }) => (
+						<li key={key} className="flex items-center gap-2">
+							<span aria-hidden className={cn("size-3", swatch)} />
+							<span>
+								<strong className="tabular-nums">
+									{summary[key].toLocaleString("de-DE")}
+								</strong>{" "}
+								{key === "hung" && summary.hung === 1 ? "hängt" : label}
+							</span>
+						</li>
+					))}
+				</ul>
+			)}
 		</div>
+	);
+}
+
+function EndedCampaigns({ campaigns }: { campaigns: Campaign[] }) {
+	return (
+		<ul className="-mt-4 divide-y border-b">
+			{campaigns.map((campaign) => (
+				<EndedCampaign key={campaign._id} campaign={campaign} />
+			))}
+		</ul>
 	);
 }
 
