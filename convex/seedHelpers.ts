@@ -1,3 +1,4 @@
+import { defaultPinColor } from "../shared/pins";
 import type { MutationCtx } from "./_generated/server";
 
 export async function ensureSeedCampaign(ctx: MutationCtx) {
@@ -6,6 +7,7 @@ export async function ensureSeedCampaign(ctx: MutationCtx) {
 	return await ctx.db.insert("campaigns", {
 		name: "Test Kampagne",
 		description: "Beschreibung der Test Kampagne",
+		color: defaultPinColor,
 		longitude: 13.726584932188327,
 		latitude: 51.029938550838814,
 		startAt: Date.now(),

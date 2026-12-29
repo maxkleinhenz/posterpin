@@ -1,98 +1,62 @@
-/** biome-ignore-all lint/suspicious/noShadowRestrictedNames: using Map icon component name from lucide-react */
-
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import type { Campaign } from "convex/schema";
-import { Map } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 
-import { Button } from "@/components/ui/button";
-import {
-	Item,
-	ItemActions,
-	ItemContent,
-	ItemDescription,
-	ItemGroup,
-	ItemTitle,
-} from "@/components/ui/item";
 import { campaignsQueries } from "@/queries/campaigns";
+import { pinQueries } from "@/queries/pins";
 
+import CampaignBoard from "./-components/campaign-board";
 import CreateCampaign from "./-components/create-campaign";
 
 export const Route = createFileRoute("/")({
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(campaignsQueries.list());
+		const campaigns = await queryClient.ensureQueryData(
+			campaignsQueries.list(),
+		);
+		// Prefetching never throws: a campaign whose posters fail to load is still
+		// listed, just without its numbers.
+		await Promise.all(
+			campaigns.map(({ _id }) =>
+				queryClient.prefetchQuery(pinQueries.summary(_id)),
+			),
+		);
+		// Sent along so server and browser sort the campaigns by the same clock.
+		return { now: Date.now() };
 	},
 	component: App,
 });
 
 function App() {
-	const campaigns = useSuspenseQuery(campaignsQueries.list());
+	const { now } = Route.useLoaderData();
+	const { data: campaigns } = useSuspenseQuery(campaignsQueries.list());
 
 	return (
-		<div className="min-h-screen">
-			<div className="space-y-8 max-w-7xl mx-auto px-2 py-12 md:px-6 lg:px-12 lg:py-12">
-				<div className="flex gap-2 items-center text-2xl leading-[1.29167] font-semibold text-balance sm:text-4xl lg:text-5xl">
-					<Map className="size-8" />
-					<h1>Kampagnenplaner</h1>
-				</div>
-				<div>
-					{campaigns.isLoading ? (
-						<p>Lade Kampagnen...</p>
-					) : (
-						<div className="grid gap-2">
-							<div className="flex justify-end">
-								<CreateCampaign />
-							</div>
-							<CampaignList campaigns={campaigns.data} />
-						</div>
-					)}
-				</div>
-			</div>
-		</div>
+		<main className="mx-auto min-h-screen max-w-6xl px-4 py-8 md:px-8 md:py-12">
+			<header className="mb-10 flex flex-wrap items-center justify-between gap-4">
+				<h1 className="text-xl font-semibold">Kampagnenplaner</h1>
+				{campaigns.length > 0 && <CreateCampaign />}
+			</header>
+			{campaigns.length > 0 ? (
+				<CampaignBoard campaigns={campaigns} now={now} />
+			) : (
+				<EmptyBoard />
+			)}
+		</main>
 	);
 }
 
-function CampaignList({ campaigns }: { campaigns: Campaign[] }) {
+function EmptyBoard() {
 	return (
-		<div className="grid gap-4">
-			<ItemGroup className="border border-border rounded-md overflow-hidden bg-background">
-				{campaigns.map((campaign) => (
-					<Item
-						key={campaign._id}
-						className="border-b border-b-border rounded-none last:border-0 hover:bg-muted/50"
-					>
-						<ItemContent className="flex flex-col md:items-center md:flex-row md:justify-between">
-							<div>
-								<ItemTitle className="">{campaign.name}</ItemTitle>
-								{campaign.description != null && (
-									<ItemDescription>{campaign.description}</ItemDescription>
-								)}
-							</div>
-							<div className="">
-								{campaign.startAt != null && (
-									<span>
-										{new Date(campaign.startAt).toLocaleDateString()}{" "}
-										{campaign.endAt != null &&
-											`- ${new Date(campaign.endAt).toLocaleDateString()}`}
-									</span>
-								)}
-							</div>
-						</ItemContent>
-
-						<ItemActions>
-							<Button variant="outline" size="sm" asChild>
-								<Link
-									to="/campaigns/$campaignId"
-									params={{ campaignId: campaign._id }}
-									className="w-full"
-								>
-									Anzeigen
-								</Link>
-							</Button>
-						</ItemActions>
-					</Item>
-				))}
-			</ItemGroup>
+		<div className="grid justify-items-start gap-6 border-4 border-dashed p-6 md:p-10">
+			<div className="grid gap-2">
+				<h2 className="text-3xl font-extrabold tracking-tight text-balance md:text-5xl">
+					Noch keine Kampagne
+				</h2>
+				<p className="max-w-prose text-muted-foreground">
+					Lege eine Kampagne an und wähle ihren Mittelpunkt auf der Karte.
+					Danach kannst du Plakate planen und aufhängen.
+				</p>
+			</div>
+			<CreateCampaign />
 		</div>
 	);
 }

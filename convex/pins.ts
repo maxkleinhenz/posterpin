@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 
-import { getPinStatus } from "../shared/pins";
+import { getPinStatus, summarizePins } from "../shared/pins";
 import { internalMutation, mutation, query } from "./_generated/server";
 import {
 	hangPinAgainSchema,
@@ -46,6 +46,19 @@ export const list = query({
 			.withIndex("by_campaign", (q) => q.eq("campaignId", args.campaignId))
 			.order("desc") // default order is by _creationTime, we use it to keep order after re-hanging up
 			.collect();
+	},
+});
+
+// One campaign at a time: this reads the same pins as `list`, so a campaign the
+// map can show can also be summarized, no matter how many campaigns there are.
+export const summary = query({
+	args: { campaignId: v.id("campaigns") },
+	handler: async (ctx, args) => {
+		const pins = await ctx.db
+			.query("pins")
+			.withIndex("by_campaign", (q) => q.eq("campaignId", args.campaignId))
+			.collect();
+		return summarizePins(pins);
 	},
 });
 

@@ -11,6 +11,8 @@ export const pinQueries = {
 	getById: (pinId: Id<"pins">) => convexQuery(api.pins.getById, { pinId }),
 	list: (campaignId: Id<"campaigns">) =>
 		convexQuery(api.pins.list, { campaignId }),
+	summary: (campaignId: Id<"campaigns">) =>
+		convexQuery(api.pins.summary, { campaignId }),
 };
 
 // Convex replays pending updates on live data and rolls them back on failure.

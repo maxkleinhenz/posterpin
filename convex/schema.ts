@@ -30,6 +30,7 @@ const schema = defineSchema({
 	campaigns: defineTable({
 		name: v.string(),
 		description: v.optional(v.string()),
+		color: v.string(),
 		longitude: v.number(),
 		latitude: v.number(),
 		startAt: v.optional(v.nullable(v.number())),
@@ -84,6 +85,7 @@ const campaign = schema.tables.campaigns.validator;
 export const insertCampaignSchema = v.object({
 	name: campaign.fields.name,
 	description: campaign.fields.description,
+	color: campaign.fields.color,
 	longitude: campaign.fields.longitude,
 	latitude: campaign.fields.latitude,
 	startAt: campaign.fields.startAt,

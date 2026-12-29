@@ -78,3 +78,28 @@ it("keeps entered data after a rejected submission and permits retry", async () 
 	fireEvent.click(screen.getByRole("button", { name: "Kampagne erstellen" }));
 	await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(2));
 });
+
+it("submits the chosen color and starts with yellow", async () => {
+	await openForm();
+	const radio = (name: string) =>
+		screen.getByRole<HTMLInputElement>("radio", { name });
+	expect(radio("Gelb").checked).toBe(true);
+	fireEvent.click(radio("Blau"));
+	expect(radio("Gelb").checked).toBe(false);
+	fireEvent.click(screen.getByRole("button", { name: "Kampagne erstellen" }));
+	await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
+	expect(mutateAsync.mock.calls[0][0].color).toBe("blue");
+});
+
+it("shows the chosen color on the dialog and starts over when reopened", async () => {
+	await openForm();
+	const border = () => screen.getByRole("dialog").style.borderColor;
+	const initial = border();
+	fireEvent.click(screen.getByRole("radio", { name: "Blau" }));
+	expect(border()).not.toBe(initial);
+	fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+	expect(screen.queryByRole("dialog")).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: /Neue Kampagne/ }));
+	expect(border()).toBe(initial);
+	expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+});

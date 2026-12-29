@@ -20,7 +20,7 @@ export function validateCoordinates(latitude: number, longitude: number) {
 }
 
 export function validateColor(color: string) {
-	if (!isPinColor(color)) throw new ConvexError("Unbekannte Plakatfarbe.");
+	if (!isPinColor(color)) throw new ConvexError("Unbekannte Farbe.");
 }
 
 export function validateTimestamp(value: number) {

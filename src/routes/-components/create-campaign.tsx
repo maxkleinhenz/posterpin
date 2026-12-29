@@ -1,13 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useThrottledCallback } from "@tanstack/react-pacer";
 import { ClientOnly } from "@tanstack/react-router";
-import { CalendarIcon, CircleX, Plus } from "lucide-react";
+import { CalendarIcon, Check, CircleX, Plus } from "lucide-react";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useId, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import MapLibre, { Marker } from "react-map-gl/maplibre";
 import { z } from "zod";
 
+import { colors, type PinColor } from "@/colors";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -24,6 +25,8 @@ import {
 	FieldError,
 	FieldGroup,
 	FieldLabel,
+	FieldLegend,
+	FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -41,10 +44,13 @@ import { cn } from "@/lib/utils";
 import { useAddCampaignMutation } from "@/queries/campaigns";
 import { getMapStyleUrl, useMapSettings } from "@/store/map-settings";
 
+import { defaultPinColor, pinColorNames } from "../../../shared/pins";
+
 const formSchema = z
 	.object({
 		name: z.string().min(1, "Name muss ausgefüllt sein"),
 		description: z.string(),
+		color: z.enum(pinColorNames),
 		startAt: z.coerce.date().optional(),
 		endAt: z.coerce.date().optional(),
 		longitude: z.number(),
@@ -97,20 +103,18 @@ export default function CreateCampaign() {
 		defaultValues: {
 			name: "",
 			description: "",
+			color: defaultPinColor,
 			startAt: undefined,
 			endAt: undefined,
 			longitude: DEFAULT_CENTER.longitude,
 			latitude: DEFAULT_CENTER.latitude,
 		},
 	});
-	const [watchedName, watchedLongitude, watchedLatitude] = useWatch({
-		control: form.control,
-		name: ["name", "longitude", "latitude"],
-	});
-
-	function resetForm() {
-		form.reset();
-	}
+	const [watchedName, watchedColor, watchedLongitude, watchedLatitude] =
+		useWatch({
+			control: form.control,
+			name: ["name", "color", "longitude", "latitude"],
+		});
 
 	async function onSubmit(data: SubmitValues) {
 		const campaignName = data.name.trim();
@@ -124,6 +128,7 @@ export default function CreateCampaign() {
 				name: campaignName,
 				description:
 					campaignDescription === "" ? undefined : campaignDescription,
+				color: data.color,
 				longitude: data.longitude,
 				latitude: data.latitude,
 				startAt: data.startAt?.getTime(),
@@ -131,7 +136,6 @@ export default function CreateCampaign() {
 			});
 
 			setDialogOpen(false);
-			resetForm();
 		} catch {
 			// The global mutation handler displays the error; keep the form for retry.
 		}
@@ -155,10 +159,9 @@ export default function CreateCampaign() {
 		<Dialog
 			open={dialogOpen}
 			onOpenChange={(open) => {
+				// Resetting on close would show in the dialog while it fades out.
+				if (open) form.reset();
 				setDialogOpen(open);
-				if (!open) {
-					resetForm();
-				}
 			}}
 		>
 			<DialogTrigger asChild>
@@ -166,7 +169,12 @@ export default function CreateCampaign() {
 					<Plus /> Neue Kampagne
 				</Button>
 			</DialogTrigger>
-			<DialogContent className="sm:max-w-2xl">
+			<DialogContent
+				// Previews the box the campaign gets on the dashboard. While fading
+				// out the form is still filled, so it must not be submitted again.
+				className="rounded-2xl border-6 sm:border-8 transition-[border-color] data-[state=closed]:pointer-events-none motion-reduce:transition-none sm:max-w-2xl"
+				style={{ borderColor: colors[watchedColor].rgb }}
+			>
 				<DialogHeader>
 					<DialogTitle>Neue Kampagne</DialogTitle>
 					<DialogDescription>
@@ -216,6 +224,13 @@ export default function CreateCampaign() {
 										<FieldError errors={[fieldState.error]} />
 									)}
 								</Field>
+							)}
+						/>
+						<Controller
+							name="color"
+							control={form.control}
+							render={({ field }) => (
+								<ColorField value={field.value} onChange={field.onChange} />
 							)}
 						/>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -395,10 +410,7 @@ export default function CreateCampaign() {
 						<Button
 							type="button"
 							variant="outline"
-							onClick={() => {
-								setDialogOpen(false);
-								resetForm();
-							}}
+							onClick={() => setDialogOpen(false)}
 						>
 							Abbrechen
 						</Button>
@@ -416,5 +428,47 @@ export default function CreateCampaign() {
 				</form>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+function ColorField({
+	value,
+	onChange,
+}: {
+	value: PinColor;
+	onChange: (color: PinColor) => void;
+}) {
+	const name = useId();
+
+	return (
+		<FieldSet className="gap-0">
+			<FieldLegend variant="label">Farbe</FieldLegend>
+			<div className="flex flex-wrap gap-2">
+				{pinColorNames.map((color) => (
+					<label
+						key={color}
+						title={colors[color].label}
+						className={cn(
+							"relative grid size-10 cursor-pointer place-items-center rounded-md outline-offset-2 outline-foreground has-focus-visible:outline-2",
+							colors[color].bg,
+							colors[color].text,
+						)}
+					>
+						<input
+							type="radio"
+							name={name}
+							value={color}
+							checked={color === value}
+							onChange={() => onChange(color)}
+							aria-label={colors[color].label}
+							className="absolute inset-0 cursor-pointer appearance-none outline-none"
+						/>
+						{color === value && (
+							<Check aria-hidden className="size-5 stroke-3" />
+						)}
+					</label>
+				))}
+			</div>
+		</FieldSet>
 	);
 }

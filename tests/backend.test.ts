@@ -5,7 +5,12 @@ import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
 const modules = import.meta.glob("../convex/**/*.{ts,js}");
-const campaign = { name: "Campaign", latitude: 51, longitude: 13 };
+const campaign = {
+	name: "Campaign",
+	color: "yellow",
+	latitude: 51,
+	longitude: 13,
+};
 
 function setup() {
 	return convexTest(schema, modules);
@@ -21,12 +26,24 @@ describe("campaign validation", () => {
 		{ startAt: Number.POSITIVE_INFINITY },
 		{ endAt: 100 },
 		{ startAt: 200, endAt: 100 },
+		{ color: "constructor" },
 	])("rejects invalid campaign %j without inserting it", async (invalid) => {
 		const t = setup();
 		await expect(
 			t.mutation(api.campaigns.add, { ...campaign, ...invalid }),
 		).rejects.toThrow();
 		expect(await t.query(api.campaigns.list)).toEqual([]);
+	});
+
+	it("stores the chosen color", async () => {
+		const t = setup();
+		const id = await t.mutation(api.campaigns.add, {
+			...campaign,
+			color: "blue",
+		});
+		expect(await t.query(api.campaigns.getById, { id })).toMatchObject({
+			color: "blue",
+		});
 	});
 
 	it("allows absent dates, trims names, and handles missing or malformed IDs", async () => {
@@ -118,6 +135,24 @@ describe("pins", () => {
 			tookDownAt: null,
 			latitude: 53,
 			longitude: 15,
+		});
+	});
+
+	it("summarizes only the pins of the requested campaign", async () => {
+		const t = setup();
+		const campaignId = await t.mutation(api.campaigns.add, campaign);
+		const otherId = await t.mutation(api.campaigns.add, campaign);
+		const args = { campaignId, latitude: 51, longitude: 13, color: "red" };
+		await t.mutation(api.pins.add, args);
+		await t.mutation(api.pins.addPlanned, args);
+		await t.mutation(api.pins.takeDown, {
+			id: await t.mutation(api.pins.add, args),
+		});
+		await t.mutation(api.pins.add, { ...args, campaignId: otherId });
+		expect(await t.query(api.pins.summary, { campaignId })).toEqual({
+			planned: 1,
+			hung: 1,
+			tookDown: 1,
 		});
 	});
 

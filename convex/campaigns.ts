@@ -3,7 +3,11 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { insertCampaignSchema } from "./schema";
 import { ensureSeedCampaign } from "./seedHelpers";
-import { validateCampaignDates, validateCoordinates } from "./validation";
+import {
+	validateCampaignDates,
+	validateColor,
+	validateCoordinates,
+} from "./validation";
 
 export const seed = internalMutation(
 	async (ctx) => await ensureSeedCampaign(ctx),
@@ -33,6 +37,7 @@ export const add = mutation({
 	handler: async (ctx, args) => {
 		validateCoordinates(args.latitude, args.longitude);
 		validateCampaignDates(args.startAt, args.endAt);
+		validateColor(args.color);
 		const name = args.name.trim();
 		if (!name || name.length > 200)
 			throw new ConvexError("Name muss zwischen 1 und 200 Zeichen lang sein.");
@@ -41,6 +46,7 @@ export const add = mutation({
 		return await ctx.db.insert("campaigns", {
 			name,
 			description: args.description?.trim() || undefined,
+			color: args.color,
 			latitude: args.latitude,
 			longitude: args.longitude,
 			startAt: args.startAt,

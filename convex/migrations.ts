@@ -1,5 +1,6 @@
 import { Migrations } from "@convex-dev/migrations";
 
+import { defaultPinColor } from "../shared/pins";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 
@@ -60,6 +61,17 @@ export const addColorColumn = migrations.define({
 	migrateOne: async (ctx, doc) => {
 		if (doc.color === undefined || doc.color === null || doc.color === "") {
 			await ctx.db.patch(doc._id, { color: "yellow" });
+		}
+	},
+});
+
+// npx convex dev
+// npx convex run migrations:run '{fn: "addCampaignColorColumn"}'
+export const addCampaignColorColumn = migrations.define({
+	table: "campaigns",
+	migrateOne: async (ctx, doc) => {
+		if (!doc.color) {
+			await ctx.db.patch(doc._id, { color: defaultPinColor });
 		}
 	},
 });

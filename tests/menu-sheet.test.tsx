@@ -74,6 +74,7 @@ const campaign: Campaign = {
 	_id: "campaign-id" as Id<"campaigns">,
 	_creationTime: 1,
 	name: "Test",
+	color: "yellow",
 	latitude: 51,
 	longitude: 13,
 };
