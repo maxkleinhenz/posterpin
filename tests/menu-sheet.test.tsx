@@ -332,7 +332,15 @@ it.each([false, true])(
 			zoom: 18,
 			padding: { top: 0, bottom: mobile ? 520 : 0, left: 0, right: 0 },
 		});
+		map.flyTo.mockClear();
+		expect(screen.getByText(/^Aufgehängt am /)).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Plakatdetails" }));
+		// Shows the poster above the details panel, which covers the bottom.
+		expect(map.flyTo).toHaveBeenCalledExactlyOnceWith({
+			center: { lat: 51, lng: 13 },
+			zoom: 18,
+			padding: { top: 0, bottom: 200, left: 0, right: 0 },
+		});
 		expect(useAppStore.getState().mode).toEqual({
 			mode: "focused-pin",
 			focusedPin: { id: pin._id },

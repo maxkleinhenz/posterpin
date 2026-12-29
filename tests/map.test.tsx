@@ -293,6 +293,7 @@ it("picks a new position by clicking without saving it, even on another pin", ()
 	expect(state.props.cursor).toBe(mapCursors.reposition);
 	// The pin is marked right away, before a new spot is picked.
 	expect(screen.getByText("Aktuelle Position")).toBeDefined();
+	expect(screen.queryByText("Ausgewähltes Plakat")).toBeNull();
 	expect(screen.queryByLabelText("Neue Position")).toBeNull();
 	fire("onClick", event("click"));
 	expect(useAppStore.getState().mode).toEqual({
@@ -317,13 +318,16 @@ it("opens planned pin details on click and offers no way to drag the pin", () =>
 	});
 });
 
-it("marks no pin while its details are merely open", () => {
+it("rings the selected pin, but not as one being moved", () => {
 	useAppStore.getState().setMode({
 		mode: "focused-pin",
 		focusedPin: { id: "moving-pin" as Id<"pins"> },
 	});
 	show();
+	expect(screen.getByText("Ausgewähltes Plakat")).toBeDefined();
 	expect(screen.queryByText("Aktuelle Position")).toBeNull();
+	act(() => useAppStore.getState().setMode({ mode: "none" }));
+	expect(screen.queryByText("Ausgewähltes Plakat")).toBeNull();
 });
 
 it("does not ring the new position while the save is being confirmed", () => {

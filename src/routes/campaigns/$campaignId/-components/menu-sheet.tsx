@@ -63,26 +63,21 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 		);
 	}, [list.data, pinFilter]);
 
-	function flyToPin(pin: { latitude: number; longitude: number }) {
+	// `covered` is the share of the map a panel hides at the bottom.
+	function flyToPin(
+		pin: { latitude: number; longitude: number },
+		covered: number,
+	) {
 		if (!map) return;
-		const padding = isSmallDevice
-			? {
-					top: 0,
-					bottom: map.getContainer().clientHeight * 0.65,
-					left: 0,
-					right: 0,
-				}
-			: {
-					top: 0,
-					bottom: 0,
-					left: 0,
-					right: 0,
-				};
-
 		map.flyTo({
 			center: { lat: pin.latitude, lng: pin.longitude },
 			zoom: map.getZoom() < 18 ? 18 : map.getZoom(),
-			padding: padding,
+			padding: {
+				top: 0,
+				bottom: map.getContainer().clientHeight * covered,
+				left: 0,
+				right: 0,
+			},
 		});
 	}
 
@@ -102,9 +97,8 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 			mobileClassName="rounded-t-md w-full h-[70dvh]"
 			trigger={
 				<Button
-					className="p-5"
 					variant="ghost"
-					size="icon-lg"
+					size="icon-xl"
 					onClick={() => {
 						if (!open) setMode({ mode: "menu" });
 					}}
@@ -118,7 +112,7 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 				className="px-4"
 				items={pins}
 				getItemKey={(index) => pins[index]._id}
-				estimateSize={() => 57}
+				estimateSize={() => 60}
 				renderItem={(item) => {
 					const pin =
 						item.hangAt == null && item.tookDownAt == null
@@ -137,7 +131,7 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 							: item.tookDownAt != null
 								? {
 										icon: <PinMarkerOff className="size-5" />,
-										label: `Abgehangen am ${new Date(
+										label: `Abgehängt am ${new Date(
 											item.tookDownAt,
 										).toLocaleString(navigator.language, {
 											dateStyle: "short",
@@ -154,7 +148,7 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 									}
 								: {
 										icon: <PinMarker className="size-5" />,
-										label: `Gehangen am ${new Date(
+										label: `Aufgehängt am ${new Date(
 											item.hangAt ?? "",
 										).toLocaleString(navigator.language, {
 											dateStyle: "short",
@@ -185,6 +179,7 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 												mode: "focused-pin",
 												focusedPin: { id: item._id },
 											});
+											flyToPin(item, 0.25);
 										}}
 										className={`underline focus-visible:outline-2 line-clamp-1 text-sm leading-snug font-medium underline-offset-4${pin.strike ? " line-through" : ""}`}
 									>
@@ -202,14 +197,10 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 								<Tooltip>
 									<TooltipTrigger asChild>
 										<Button
+											size="icon-xl"
 											className="rounded-none rounded-l-md shadow-none focus-visible:z-10"
 											variant="outline"
-											onClick={() =>
-												flyToPin({
-													latitude: item.latitude,
-													longitude: item.longitude,
-												})
-											}
+											onClick={() => flyToPin(item, isSmallDevice ? 0.65 : 0)}
 										>
 											<Focus />
 											<span className="sr-only">Zentriere Plakat</span>
@@ -222,6 +213,7 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 								<Tooltip>
 									<TooltipTrigger asChild>
 										<Button
+											size="icon-xl"
 											className="rounded-none rounded-r-md shadow-none focus-visible:z-10"
 											variant="outline"
 											onClick={pin.onAction}

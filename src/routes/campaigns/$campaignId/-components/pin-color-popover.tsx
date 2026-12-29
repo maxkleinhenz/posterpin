@@ -38,7 +38,7 @@ export default function PinColorPopover({
 		<Popover>
 			<PopoverTrigger asChild>
 				<Button
-					className={`shadow-md h-full p-2 transition-all ${colors[selectedColor].bg}`}
+					className={`shadow-md h-full min-h-11 min-w-11 p-2 transition-all ${colors[selectedColor].bg}`}
 					size="lg"
 					disabled={disabled}
 					aria-label={`Farbe wählen: ${colors[selectedColor].label}`}

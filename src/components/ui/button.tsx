@@ -28,6 +28,8 @@ const buttonVariants = cva(
 				"icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
 				"icon-sm": "size-8",
 				"icon-lg": "size-10",
+				// The smallest size that is comfortable to hit with a finger.
+				"icon-xl": "size-11",
 			},
 		},
 		defaultVariants: {

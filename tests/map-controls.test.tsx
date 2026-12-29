@@ -21,9 +21,20 @@ import { useAppStore } from "../src/store/app-store";
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		},
+	);
 	useAppStore.setState(useAppStore.getInitialState(), true);
 });
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
 
 function location(): UseGeolocationResult {
 	return {
@@ -68,6 +79,39 @@ it("only follows changes in position, not unrelated renders or refreshed timesta
 		animate: true,
 	});
 });
+
+it("leaves the map on the campaign when the first location arrives", () => {
+	const data = location();
+	const { rerender } = render(
+		view({ ...data, latitude: null, longitude: null, loading: true }),
+	);
+	rerender(view(data));
+	expect(map.flyTo).not.toHaveBeenCalled();
+	expect(map.easeTo).not.toHaveBeenCalled();
+});
+
+it("moves to the location once it arrives after asking for it", () => {
+	const data = location();
+	const { rerender } = render(
+		view({ ...data, latitude: null, longitude: null }),
+	);
+	fireEvent.click(
+		screen.getByRole("button", { name: "Standort erneut ermitteln" }),
+	);
+	rerender(view(data));
+	expect(map.easeTo).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ center: { lng: 13, lat: 51 } }),
+	);
+});
+
+it.each(["Hineinzoomen", "Herauszoomen"])(
+	"names the zoom button and its tooltip %s",
+	async (name) => {
+		render(view(location()));
+		fireEvent.focus(screen.getByRole("button", { name }));
+		expect((await screen.findByRole("tooltip")).textContent).toBe(name);
+	},
+);
 
 it("provides a location retry after expiry or an acquisition error", () => {
 	const data = { ...location(), timestamp: Date.now() - 30_000 };

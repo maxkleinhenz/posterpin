@@ -7,14 +7,17 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Id } from "../convex/_generated/dataModel";
 import type { Pin } from "../convex/schema";
 
-const { mutate, move, campaignId } = vi.hoisted(() => ({
+const { mutate, move, remove, plan, campaignId } = vi.hoisted(() => ({
 	move: vi.fn(),
+	remove: vi.fn(),
+	plan: vi.fn(),
 	mutate: vi.fn(),
 	campaignId: "campaign-id",
 }));
@@ -27,11 +30,13 @@ vi.mock("@/queries/pins", async (importOriginal) => {
 		...original,
 		useTakeDownPinMutation: () => ({ mutate, isPending: false }),
 		useHangAgainPinMutation: () => ({ mutate, isPending: false }),
-		useRemovePinMutation: () => ({ mutate, isPending: false }),
+		useRemovePinMutation: () => ({ mutate: remove, isPending: false }),
+		useAddPlannedPinMutation: () => ({ mutate: plan, isPending: false }),
 		useUpdatePinColorMutation: () => ({ mutate, isPending: false }),
 		useUpdatePinPositionMutation: () => ({ mutate: move, isPending: false }),
 	};
 });
+import { Toaster } from "../src/components/ui/sonner";
 import { pinQueries } from "../src/queries/pins";
 import PinDetailsSheet from "../src/routes/campaigns/$campaignId/-components/pin-details-sheet";
 import { defaultFilter, useAppStore } from "../src/store/app-store";
@@ -52,6 +57,13 @@ const key = pinQueries.list(pin.campaignId).queryKey;
 beforeEach(() => {
 	mutate.mockReset();
 	move.mockReset();
+	remove.mockReset();
+	plan.mockReset();
+	vi.stubGlobal("matchMedia", () => ({
+		matches: false,
+		addEventListener() {},
+		removeEventListener() {},
+	}));
 	client = new QueryClient({
 		defaultOptions: { queries: { retry: false, queryFn: async () => [pin] } },
 	});
@@ -65,12 +77,14 @@ afterEach(() => {
 	cleanup();
 	client.clear();
 	useAppStore.setState({ mode: { mode: "none" } });
+	vi.unstubAllGlobals();
 });
 
 function show() {
 	render(
 		<QueryClientProvider client={client}>
 			<PinDetailsSheet />
+			<Toaster />
 		</QueryClientProvider>,
 	);
 }
@@ -189,4 +203,58 @@ it("stays open when the outside click selects a pin on the map", async () => {
 	// A later click on an empty spot still closes the panel.
 	await clickOutside();
 	expect(useAppStore.getState().mode.mode).toBe("none");
+});
+
+it("offers to bring a deleted pin back exactly as it was", async () => {
+	show();
+	fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+	expect(remove.mock.calls[0][0]).toBe(pin._id);
+	// Nothing to undo until the server has really deleted it.
+	expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
+	act(() => remove.mock.calls[0][1].onSuccess());
+	expect(useAppStore.getState().mode.mode).toBe("none");
+	fireEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+	expect(plan).toHaveBeenCalledExactlyOnceWith({
+		campaignId: pin.campaignId,
+		latitude: pin.latitude,
+		longitude: pin.longitude,
+		color: pin.color,
+	});
+});
+
+it("keeps deleting away from the main action", () => {
+	show();
+	const names = within(screen.getByRole("dialog"))
+		.getAllByRole("button")
+		.map((button) => button.textContent?.trim());
+	expect(names.indexOf("Löschen")).toBeGreaterThan(
+		names.indexOf("Verschieben"),
+	);
+});
+
+it.each([
+	[{ hangAt: 100 }, /^Aufgehängt am /],
+	[{ hangAt: 100, tookDownAt: 200 }, /^Abgehängt am /],
+])("words the status like the settings do", (times, wording) => {
+	client.setQueryData(key, [{ ...pin, ...times }]);
+	show();
+	expect(screen.getByText(wording)).toBeDefined();
+});
+
+it("counts down inside the undo button, but not while the tab is hidden", async () => {
+	show();
+	fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+	act(() => remove.mock.calls[0][1].onSuccess());
+	// Found by its name, so the circle adds nothing for screen readers.
+	const undo = await screen.findByRole("button", { name: "Rückgängig" });
+	const countdown = undo.querySelector<SVGElement>(".toast-countdown")!;
+	expect(countdown.style.animationDuration).toBe("8000ms");
+	expect(countdown.dataset.paused).toBe("false");
+	// Sonner stops its timer in a hidden tab, CSS animations carry on.
+	const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+	fireEvent(document, new Event("visibilitychange"));
+	expect(countdown.dataset.paused).toBe("true");
+	hidden.mockRestore();
+	fireEvent(document, new Event("visibilitychange"));
+	expect(countdown.dataset.paused).toBe("false");
 });

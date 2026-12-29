@@ -76,11 +76,7 @@ export default function PinSettingsPopup() {
 			label="Einstellungen"
 			mobileClassName="gap-0 rounded-t-md w-full max-h-4/5"
 			trigger={
-				<Button
-					className="relative p-5"
-					size="icon-lg"
-					variant={changedSettings ? "default" : "ghost"}
-				>
+				<Button size="icon-xl" variant={changedSettings ? "default" : "ghost"}>
 					<SlidersHorizontal className="size-5" />
 					<span className="sr-only">Einstellungen</span>
 				</Button>

@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { Id } from "convex/_generated/dataModel";
-import { Move } from "lucide-react";
+import type { Pin } from "convex/schema";
+import { Move, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
 
 import { Button } from "@/components/ui/button";
@@ -13,9 +15,11 @@ import {
 	SheetHeader,
 	SheetTitle,
 } from "@/components/ui/sheet";
+import { ToastCountdown } from "@/components/ui/toast-countdown";
 import { AddPin, RemovePin } from "@/icons";
 import {
 	pinQueries,
+	useAddPlannedPinMutation,
 	useHangAgainPinMutation,
 	useRemovePinMutation,
 	useTakeDownPinMutation,
@@ -27,6 +31,9 @@ import { useAppStore } from "@/store/app-store";
 import { getPinStatus, normalizePinColor } from "../../../../../shared/pins";
 import PinColorPopover from "./pin-color-popover";
 
+// How long a deleted pin can be brought back.
+const UNDO_MS = 8000;
+
 export default function PinDetailsSheet() {
 	const { campaignId } = useParams({ from: "/campaigns/$campaignId/" });
 	const { data: pins } = useQuery(
@@ -35,6 +42,7 @@ export default function PinDetailsSheet() {
 	const takeDown = useTakeDownPinMutation();
 	const hangAgain = useHangAgainPinMutation();
 	const remove = useRemovePinMutation();
+	const addPlanned = useAddPlannedPinMutation();
 	const updateColor = useUpdatePinColorMutation();
 	const updatePosition = useUpdatePinPositionMutation();
 	const { mode, setMode } = useAppStore(
@@ -70,6 +78,29 @@ export default function PinDetailsSheet() {
 	function closeIfStillSelected(id: Id<"pins">) {
 		const current = useAppStore.getState().mode;
 		if (current.mode === "focused-pin" && current.focusedPin.id === id) close();
+	}
+	function deletePin({ _id, campaignId, latitude, longitude, color }: Pin) {
+		remove.mutate(_id, {
+			onSuccess: () => {
+				closeIfStillSelected(_id);
+				toast("Geplantes Plakat gelöscht", {
+					// The controls needed to carry on are at the bottom of the map.
+					position: "top-center",
+					duration: UNDO_MS,
+					actionButtonStyle: { height: 44, paddingInline: 16, gap: 8 },
+					action: {
+						label: (
+							<>
+								<ToastCountdown duration={UNDO_MS} /> Rückgängig
+							</>
+						),
+						// Only planned pins can be deleted, and this is all they hold.
+						onClick: () =>
+							addPlanned.mutate({ campaignId, latitude, longitude, color }),
+					},
+				});
+			},
+		});
 	}
 	function startReposition(id: Id<"pins">) {
 		setMode({
@@ -110,7 +141,7 @@ export default function PinDetailsSheet() {
 				: "Klicke oder tippe auf die Karte, um die neue Position zu wählen."
 			: status === "planned"
 				? "Noch nicht aufgehängt (geplant)"
-				: `${status === "tookDown" ? "Abgehangen" : "Gehangen"} am ${new Date(eventTime ?? 0).toLocaleString(navigator.language, { dateStyle: "short", timeStyle: "short" })}`;
+				: `${status === "tookDown" ? "Abgehängt" : "Aufgehängt"} am ${new Date(eventTime ?? 0).toLocaleString(navigator.language, { dateStyle: "short", timeStyle: "short" })}`;
 
 	return (
 		<Sheet
@@ -171,6 +202,7 @@ export default function PinDetailsSheet() {
 							{status === "hung" ? (
 								<Button
 									variant="destructive"
+									className="h-11"
 									disabled={busy}
 									onClick={() =>
 										takeDown.mutate(
@@ -183,6 +215,7 @@ export default function PinDetailsSheet() {
 								</Button>
 							) : (
 								<Button
+									className="h-11"
 									disabled={busy}
 									onClick={() =>
 										hangAgain.mutate(
@@ -197,21 +230,9 @@ export default function PinDetailsSheet() {
 										: "Plakat wieder aufhängen"}
 								</Button>
 							)}
-							{status === "planned" && (
-								<Button
-									variant="destructive"
-									disabled={busy}
-									onClick={() =>
-										remove.mutate(pin._id, {
-											onSuccess: () => closeIfStillSelected(pin._id),
-										})
-									}
-								>
-									<RemovePin /> Löschen
-								</Button>
-							)}
 							<Button
 								variant="outline"
+								className="h-11"
 								disabled={busy}
 								onClick={() => startReposition(pin._id)}
 							>
@@ -225,6 +246,16 @@ export default function PinDetailsSheet() {
 								}
 								wheelClassName="size-5"
 							/>
+							{status === "planned" && (
+								<Button
+									variant="outline"
+									className="ml-auto h-11 text-destructive hover:text-destructive"
+									disabled={busy}
+									onClick={() => deletePin(pin)}
+								>
+									<Trash2 /> Löschen
+								</Button>
+							)}
 						</div>
 					</>
 				)}

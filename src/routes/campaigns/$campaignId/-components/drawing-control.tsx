@@ -71,7 +71,7 @@ export default function DrawingControl({ tool }: { tool: DrawingTool }) {
 					<Button
 						key={value}
 						variant={tool === value ? "default" : "ghost"}
-						size="icon-lg"
+						size="icon-xl"
 						aria-label={label}
 						aria-pressed={tool === value}
 						onClick={() => setMode({ mode: "drawing", tool: value })}
@@ -85,7 +85,7 @@ export default function DrawingControl({ tool }: { tool: DrawingTool }) {
 						<Button
 							key={value}
 							variant={selected ? "default" : "ghost"}
-							size="icon-lg"
+							size="icon-xl"
 							aria-label={`Strichstärke: ${label}`}
 							aria-pressed={selected}
 							onClick={() => {
@@ -102,7 +102,7 @@ export default function DrawingControl({ tool }: { tool: DrawingTool }) {
 				})}
 				<Button
 					variant={erasing ? "default" : "ghost"}
-					size="icon-lg"
+					size="icon-xl"
 					aria-label="Radierer"
 					aria-pressed={erasing}
 					onClick={() =>
@@ -122,7 +122,7 @@ export default function DrawingControl({ tool }: { tool: DrawingTool }) {
 				/>
 				<Button
 					variant="ghost"
-					className="h-10 border-l rounded-l-none max-sm:px-3"
+					className="h-11 border-l rounded-l-none max-sm:px-3"
 					onClick={() => setMode({ mode: "none" })}
 				>
 					<X className="size-5 sm:hidden" />

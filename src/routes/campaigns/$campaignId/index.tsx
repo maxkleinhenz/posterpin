@@ -36,6 +36,7 @@ import { type Mode, useAppStore } from "@/store/app-store";
 import { getMapStyleUrl, useMapSettings } from "@/store/map-settings";
 
 import DrawingLayer from "./-components/drawing-layer";
+import FocusedPinMarker from "./-components/focused-pin-marker";
 import AccuracyCricle from "./-components/map-accuracy-cricle";
 import MapControls from "./-components/map-control";
 import { MapSheetLayout, MapViewport } from "./-components/map-sheet-layout";
@@ -266,6 +267,7 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 							)}
 						<DrawingLayer campaignId={campaign._id} />
 						<PinsLayer />
+						<FocusedPinMarker campaignId={campaign._id} />
 						<RepositionMarker campaignId={campaign._id} />
 					</MapLibre>
 				</MapViewport>
@@ -279,9 +281,8 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 						<Tooltip>
 							<TooltipTrigger asChild>
 								<Button
-									className="p-5"
 									variant="ghost"
-									size="icon-lg"
+									size="icon-xl"
 									aria-label="Zurück zu den Kampagnen"
 									onClick={() => navigate({ to: "/" })}
 								>

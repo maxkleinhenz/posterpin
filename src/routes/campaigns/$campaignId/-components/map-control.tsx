@@ -40,7 +40,6 @@ export default function MapControls({
 	const setMode = useAppStore((state) => state.setMode);
 	const [bearing, setBearing] = useState(0);
 	const [followMode, setFollowMode] = useState(false);
-	const hasCenteredRef = useRef(false);
 
 	const longitude = geolocation.longitude;
 	const latitude = geolocation.latitude;
@@ -76,8 +75,8 @@ export default function MapControls({
 		};
 	}, [map]);
 
-	// Auto-center once when geo position first becomes available,
-	// then follow position changes when followMode is active.
+	// The map opens on the campaign and only goes to the user's position on
+	// request, as campaigns are also planned from somewhere else.
 	const followModeRef = useRef(followMode);
 	useEffect(() => {
 		followModeRef.current = followMode;
@@ -85,16 +84,6 @@ export default function MapControls({
 
 	useEffect(() => {
 		if (!map || latitude == null || longitude == null || !hasLocation) return;
-
-		if (!hasCenteredRef.current) {
-			hasCenteredRef.current = true;
-			map.flyTo({
-				center: { lng: longitude, lat: latitude },
-				padding: { top: 0, bottom: 0, left: 0, right: 0 },
-				animate: true,
-			});
-			return;
-		}
 
 		if (followModeRef.current) {
 			map.easeTo({
@@ -142,6 +131,8 @@ export default function MapControls({
 			!hasFreshLocation(geolocation)
 		) {
 			handleLocationError();
+			// Go there as soon as the position is known.
+			setFollowMode(true);
 			geolocation.refreshLocation();
 			return;
 		}
@@ -159,12 +150,13 @@ export default function MapControls({
 	}
 
 	return (
-		<div className="absolute bottom-10 right-2 grid gap-2">
+		<div className="absolute bottom-10 right-2 grid gap-2 pointer-events-none *:pointer-events-auto">
 			<div
 				className={cn(
 					"py-2 mx-auto rounded-full transition-all transition-discrete duration-400",
 					{
-						"opacity-0 delay-500": bearing === 0,
+						// Hidden for taps as well, so they reach the map.
+						"invisible opacity-0 delay-500": bearing === 0,
 					},
 				)}
 			>
@@ -173,7 +165,7 @@ export default function MapControls({
 						<Button
 							className="rounded-full"
 							variant="default"
-							size="icon-sm"
+							size="icon-xl"
 							onClick={() =>
 								map?.easeTo({
 									bearing: 0,
@@ -199,9 +191,8 @@ export default function MapControls({
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button
-							className="p-5"
 							variant={planning ? "default" : "ghost"}
-							size="icon-lg"
+							size="icon-xl"
 							aria-pressed={planning}
 							onClick={() => setMode({ mode: planning ? "none" : "planning" })}
 						>
@@ -216,9 +207,8 @@ export default function MapControls({
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button
-							className="p-5"
 							variant={drawing ? "default" : "ghost"}
-							size="icon-lg"
+							size="icon-xl"
 							aria-pressed={drawing}
 							onClick={() =>
 								setMode(
@@ -239,42 +229,39 @@ export default function MapControls({
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button
-							className="p-5"
 							variant="ghost"
-							size="icon-lg"
+							size="icon-xl"
 							onClick={() => map?.zoomIn({ animate: true })}
 						>
 							<ZoomIn className="size-5" />
-							<span className="sr-only">Hineinzoom</span>
+							<span className="sr-only">Hineinzoomen</span>
 						</Button>
 					</TooltipTrigger>
 					<TooltipContent className="px-2 py-1 text-xs" side="left">
-						Hineinzoom
+						Hineinzoomen
 					</TooltipContent>
 				</Tooltip>
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button
-							className="p-5"
 							variant="ghost"
-							size="icon-lg"
+							size="icon-xl"
 							onClick={() => map?.zoomOut({ animate: true })}
 						>
 							<ZoomOut className="size-5" />
-							<span className="sr-only">Herauszoom</span>
+							<span className="sr-only">Herauszoomen</span>
 						</Button>
 					</TooltipTrigger>
 					<TooltipContent className="px-2 py-1 text-xs" side="left">
-						Hineinzoom
+						Herauszoomen
 					</TooltipContent>
 				</Tooltip>
 				{!hasLocation ? (
 					<Tooltip>
 						<TooltipTrigger asChild>
 							<Button
-								className="p-5"
 								variant="ghost"
-								size="icon-lg"
+								size="icon-xl"
 								onClick={handleLocationButtonClick}
 								disabled={geolocation.loading || !geolocation.supported}
 							>
@@ -290,9 +277,8 @@ export default function MapControls({
 					<Tooltip>
 						<TooltipTrigger asChild>
 							<Button
-								className="p-5"
 								variant={followMode ? "default" : "ghost"}
-								size="icon-lg"
+								size="icon-xl"
 								onClick={handleLocationButtonClick}
 							>
 								<LocateFixed className="size-5" />

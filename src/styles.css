@@ -144,3 +144,18 @@ code {
 .maplibregl-canvas-container[data-pan="active"] .maplibregl-canvas {
 	cursor: grabbing !important;
 }
+
+/* See toast-countdown.tsx. Linear, as it shows time passing. */
+@keyframes toast-countdown {
+	to {
+		stroke-dashoffset: 1;
+	}
+}
+.toast-countdown {
+	animation: toast-countdown linear forwards;
+}
+.toast-countdown[data-paused="true"],
+[data-sonner-toast][data-expanded="true"] .toast-countdown,
+[data-sonner-toaster]:active .toast-countdown {
+	animation-play-state: paused;
+}
