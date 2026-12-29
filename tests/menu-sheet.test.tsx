@@ -195,9 +195,8 @@ it.each([false, true])(
 		fireEvent.keyDown(document, { key: "Escape" });
 		expect(screen.getByRole("complementary", { name })).toBe(panel);
 		if (settings) {
-			fireEvent.click(screen.getByRole("button", { name: "Planen" }));
-			expect(useAppStore.getState().mode.mode).toBe("planning");
-			expect(screen.getByRole("complementary", { name })).toBe(panel);
+			// Planning is started from the map toolbar.
+			expect(screen.queryByRole("button", { name: "Planen" })).toBeNull();
 		}
 		fireEvent.click(screen.getByRole("button", { name: name + " schließen" }));
 		expect(document.activeElement).toBe(trigger);

@@ -17,6 +17,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { PinMarkerPlanned } from "@/icons";
 import {
 	type UseGeolocationResult,
 	hasFreshLocation,
@@ -34,6 +35,7 @@ export default function MapControls({
 	const maps = useMap();
 	// Rendered next to the map rather than inside it, so there is no current map.
 	const map = maps.current ?? maps.default;
+	const planning = useAppStore((state) => state.mode.mode === "planning");
 	const drawing = useAppStore((state) => state.mode.mode === "drawing");
 	const setMode = useAppStore((state) => state.setMode);
 	const [bearing, setBearing] = useState(0);
@@ -194,6 +196,23 @@ export default function MapControls({
 
 			<div className="grid gap-2 p-1 bg-background rounded-md shadow-md">
 				<PinSettingsPopup />
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button
+							className="p-5"
+							variant={planning ? "default" : "ghost"}
+							size="icon-lg"
+							aria-pressed={planning}
+							onClick={() => setMode({ mode: planning ? "none" : "planning" })}
+						>
+							<PinMarkerPlanned className="size-5" />
+							<span className="sr-only">Planen</span>
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent className="px-2 py-1 text-xs" side="left">
+						Planen
+					</TooltipContent>
+				</Tooltip>
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button

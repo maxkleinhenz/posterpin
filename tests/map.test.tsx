@@ -109,7 +109,7 @@ vi.mock(
 import type { Id } from "../convex/_generated/dataModel";
 import { colors } from "../src/colors";
 import { TooltipProvider } from "../src/components/ui/tooltip";
-import { drawingCursors } from "../src/lib/drawing-cursors";
+import { mapCursors } from "../src/lib/map-cursors";
 import { MapSheetLayout } from "../src/routes/campaigns/$campaignId/-components/map-sheet-layout";
 import PinSettingsPopup from "../src/routes/campaigns/$campaignId/-components/pin-settings";
 import { Route } from "../src/routes/campaigns/$campaignId/index";
@@ -222,28 +222,34 @@ it("updates the cursor for mode changes and hover", () => {
 	show();
 	expect(state.props.cursor).toBe("grab");
 	act(() => useAppStore.getState().setMode({ mode: "planning" }));
-	expect(state.props.cursor).toBe("crosshair");
+	expect(state.props.cursor).toBe(mapCursors.planning);
 	fire("onMouseEnter", event("mouseenter"));
 	expect(state.props.cursor).toBe("pointer");
 	act(() => useAppStore.getState().setMode({ mode: "none" }));
 	act(() => useAppStore.getState().setMode({ mode: "planning" }));
-	expect(state.props.cursor).toBe("crosshair");
+	expect(state.props.cursor).toBe(mapCursors.planning);
+});
+
+it("has a cursor of its own for every mode", () => {
+	const cursors = Object.values(mapCursors);
+	expect(new Set(cursors).size).toBe(cursors.length);
+	for (const cursor of cursors) expect(cursor).toMatch(/^url\(.+, crosshair$/);
 });
 
 it("leaves pins alone while drawing", () => {
 	useAppStore.getState().setMode({ mode: "drawing", tool: "pen" });
 	show();
-	expect(state.props.cursor).toBe(drawingCursors.pen);
+	expect(state.props.cursor).toBe(mapCursors.pen);
 	expect(state.props.doubleClickZoom).toBe(false);
 	fire("onMouseEnter", event("mouseenter"));
-	expect(state.props.cursor).toBe(drawingCursors.pen);
+	expect(state.props.cursor).toBe(mapCursors.pen);
 	fire("onClick", event("click"));
 	expect(useAppStore.getState().mode).toEqual({ mode: "drawing", tool: "pen" });
 	expect(state.add).not.toHaveBeenCalled();
 	act(() =>
 		useAppStore.getState().setMode({ mode: "drawing", tool: "eraser" }),
 	);
-	expect(state.props.cursor).toBe(drawingCursors.eraser);
+	expect(state.props.cursor).toBe(mapCursors.eraser);
 });
 
 it("does not create invisible planned pins after filters change", () => {
@@ -284,7 +290,7 @@ it("picks a new position by clicking without saving it, even on another pin", ()
 		reposition: { position: null },
 	});
 	show();
-	expect(state.props.cursor).toBe("crosshair");
+	expect(state.props.cursor).toBe(mapCursors.reposition);
 	// The pin is marked right away, before a new spot is picked.
 	expect(screen.getByText("Aktuelle Position")).toBeDefined();
 	expect(screen.queryByLabelText("Neue Position")).toBeNull();

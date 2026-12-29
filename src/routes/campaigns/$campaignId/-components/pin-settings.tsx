@@ -1,6 +1,5 @@
-import { useMediaQuery } from "@uidotdev/usehooks";
 import { cn } from "cn";
-import { Check, MapIcon, SlidersHorizontal } from "lucide-react";
+import { Check, SlidersHorizontal } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
@@ -34,28 +33,20 @@ const filterItems: {
 ];
 
 export default function PinSettingsPopup() {
-	const isSmallDevice = useMediaQuery("only screen and (max-width : 768px)");
-
 	const [open, setOpen] = useState(false);
 	const mapStyleId = useId();
 	const mapStyle = useMapSettings((state) => state.mapStyle);
 	const setMapStyle = useMapSettings((state) => state.setMapStyle);
 
-	const {
-		pinFilter,
-		setPinFilter,
-		setMode,
-		isAuracyVisible,
-		setIsAuracyVisible,
-	} = useAppStore(
-		useShallow((state) => ({
-			pinFilter: state.pinFilter,
-			setPinFilter: state.setPinFilter,
-			setMode: state.setMode,
-			isAuracyVisible: state.isAuracyVisible,
-			setIsAuracyVisible: state.setIsAuracyVisible,
-		})),
-	);
+	const { pinFilter, setPinFilter, isAuracyVisible, setIsAuracyVisible } =
+		useAppStore(
+			useShallow((state) => ({
+				pinFilter: state.pinFilter,
+				setPinFilter: state.setPinFilter,
+				isAuracyVisible: state.isAuracyVisible,
+				setIsAuracyVisible: state.setIsAuracyVisible,
+			})),
+		);
 
 	const changedSettings = useMemo(() => {
 		return (
@@ -96,19 +87,6 @@ export default function PinSettingsPopup() {
 			}
 		>
 			<ItemGroup className="rounded-md overflow-auto px-2">
-				<Item>
-					<ItemContent className="flex gap-2 items-start">
-						<Button
-							variant="outline"
-							onClick={() => {
-								setMode({ mode: "planning" });
-								if (isSmallDevice) setOpen(false);
-							}}
-						>
-							<MapIcon className="size-5" /> Planen
-						</Button>
-					</ItemContent>
-				</Item>
 				<Item className="hover:bg-muted/50">
 					<ItemContent className="grid gap-2">
 						<div>

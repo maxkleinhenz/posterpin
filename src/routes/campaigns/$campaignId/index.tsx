@@ -28,7 +28,7 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { env } from "@/env";
-import { drawingCursors } from "@/lib/drawing-cursors";
+import { mapCursors } from "@/lib/map-cursors";
 import { hasFreshLocation, useGeolocation } from "@/lib/use-geolocation";
 import { campaignsQueries } from "@/queries/campaigns";
 import { pinQueries, useAddPlannedPinMutation } from "@/queries/pins";
@@ -131,10 +131,12 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 		hoverCursor?.mode === mode
 			? hoverCursor.cursor
 			: mode.mode === "drawing"
-				? drawingCursors[mode.tool]
-				: mode.mode === "planning" || reposition
-					? "crosshair"
-					: "grab";
+				? mapCursors[mode.tool]
+				: mode.mode === "planning"
+					? mapCursors.planning
+					: reposition
+						? mapCursors.reposition
+						: "grab";
 
 	async function onMapClick(e: MapLayerMouseEvent) {
 		// The drawing layer handles its own input, and pins must not get in the way.

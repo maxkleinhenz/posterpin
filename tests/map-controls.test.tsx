@@ -17,8 +17,12 @@ vi.mock("../src/routes/campaigns/$campaignId/-components/pin-settings", () => ({
 }));
 import { TooltipProvider } from "../src/components/ui/tooltip";
 import MapControls from "../src/routes/campaigns/$campaignId/-components/map-control";
+import { useAppStore } from "../src/store/app-store";
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+	vi.clearAllMocks();
+	useAppStore.setState(useAppStore.getInitialState(), true);
+});
 afterEach(cleanup);
 
 function location(): UseGeolocationResult {
@@ -98,4 +102,26 @@ it("announces acquisition and prevents duplicate retries while it is pending", (
 	expect(button.hasAttribute("disabled")).toBe(true);
 	fireEvent.click(button);
 	expect(data.refreshLocation).not.toHaveBeenCalled();
+});
+
+it("toggles planning and drawing from the toolbar, one at a time", () => {
+	render(view(location()));
+	const planning = screen.getByRole("button", { name: "Planen" });
+	const drawing = screen.getByRole("button", { name: "Zeichnen" });
+	const pressed = () =>
+		[planning, drawing].map((button) => button.getAttribute("aria-pressed"));
+	expect(pressed()).toEqual(["false", "false"]);
+
+	fireEvent.click(planning);
+	expect(useAppStore.getState().mode).toEqual({ mode: "planning" });
+	expect(pressed()).toEqual(["true", "false"]);
+
+	fireEvent.click(drawing);
+	expect(useAppStore.getState().mode.mode).toBe("drawing");
+	expect(pressed()).toEqual(["false", "true"]);
+
+	fireEvent.click(planning);
+	fireEvent.click(planning);
+	expect(useAppStore.getState().mode).toEqual({ mode: "none" });
+	expect(pressed()).toEqual(["false", "false"]);
 });
