@@ -13,3 +13,8 @@ export function useAddCampaignMutation() {
 	const mutationFn = useConvexMutation(api.campaigns.add);
 	return useMutation({ mutationFn });
 }
+
+export function useUpdateCampaignMutation() {
+	const mutationFn = useConvexMutation(api.campaigns.update);
+	return useMutation({ mutationFn });
+}

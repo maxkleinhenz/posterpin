@@ -92,3 +92,10 @@ export const insertCampaignSchema = v.object({
 	endAt: campaign.fields.endAt,
 });
 export type InsertCampaign = Infer<typeof insertCampaignSchema>;
+
+// Replaces all fields: an optional one that is left out gets cleared.
+export const updateCampaignSchema = v.object({
+	id: v.id("campaigns"),
+	...insertCampaignSchema.fields,
+});
+export type UpdateCampaign = Infer<typeof updateCampaignSchema>;

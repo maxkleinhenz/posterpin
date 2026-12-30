@@ -18,8 +18,8 @@ Read this before building or changing UI.
   `bg-background shadow-md`, `font-bold` at most, titles up to `text-xl`. Never
   give them thick borders or fill the controls on the map with black.** The
   dashboard is exempt: its posters and headings keep `border-4` and
-  `font-extrabold`. So is the border of the "Neue Kampagne" dialog, which
-  previews the poster on the dashboard.
+  `font-extrabold`. So is the border of the dialog for creating and editing
+  a campaign, which previews the poster on the dashboard.
   Why: the heavier version was "too brutalism".
   <!-- 2026-12-30: "For me it's a bit too brutalism. Please reduce it" / "this is better" -->
 

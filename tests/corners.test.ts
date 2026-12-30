@@ -14,7 +14,7 @@ const map = "routes/campaigns/$campaignId";
 // Every round shape there may be: how many a file has, and why.
 const allowed: Record<string, [count: number, reason: string]> = {
 	"components/Pending.tsx": [1, "spinner"],
-	"routes/-components/create-campaign.tsx": [2, "GPS dot, color choice"],
+	"components/campaign-dialog.tsx": [2, "GPS dot, color choice"],
 	[`${map}/index.tsx`]: [1, "GPS dot"],
 	[`${map}/-components/drawing-control.tsx`]: [1, "the pen stroke itself"],
 	[`${map}/-components/focused-pin-marker.tsx`]: [1, "ring around a pin"],

@@ -95,6 +95,10 @@ vi.mock(
 	"../src/routes/campaigns/$campaignId/-components/map-accuracy-cricle",
 	() => ({ default: () => null }),
 );
+vi.mock(
+	"../src/routes/campaigns/$campaignId/-components/edit-campaign",
+	() => ({ default: () => null }),
+);
 vi.mock("../src/routes/campaigns/$campaignId/-components/menu-sheet", () => ({
 	default: () => null,
 }));

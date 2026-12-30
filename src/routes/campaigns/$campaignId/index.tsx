@@ -38,6 +38,7 @@ import { getMapStyleUrl, useMapSettings } from "@/store/map-settings";
 
 import { normalizePinColor } from "../../../../shared/pins";
 import DrawingLayer from "./-components/drawing-layer";
+import EditCampaign from "./-components/edit-campaign";
 import FocusedPinMarker from "./-components/focused-pin-marker";
 import AccuracyCricle from "./-components/map-accuracy-cricle";
 import MapControls from "./-components/map-control";
@@ -285,7 +286,7 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 					<PinControl canSetPins={hasLocation} geolocation={geolocation} />
 					{/* The same gap to the edges as the map controls. On phones it is as wide
 					    as the screen, and 768px is still a phone, like for them. */}
-					<div className="absolute top-2 left-2 flex max-w-[calc(100%-1rem)] items-center max-[769px]:right-2 bg-primary p-1 pr-4 text-primary-foreground shadow-md focus-inside [&>button]:hover:bg-primary-foreground/10 [&>button]:hover:text-primary-foreground">
+					<div className="absolute top-2 left-2 flex max-w-[calc(100%-1rem)] items-center max-[769px]:right-2 bg-primary p-1 text-primary-foreground shadow-md focus-inside [&>button]:hover:bg-primary-foreground/10 [&>button]:hover:text-primary-foreground">
 						<Tooltip>
 							<TooltipTrigger asChild>
 								<Button
@@ -302,9 +303,10 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 							</TooltipContent>
 						</Tooltip>
 						<MenuSheet campaign={campaign} />
-						<h1 className="ml-2 truncate text-lg font-bold tracking-tight md:text-xl">
+						<h1 className="mr-1 ml-2 grow truncate text-lg font-bold tracking-tight md:text-xl">
 							{campaign.name}
 						</h1>
+						<EditCampaign campaign={campaign} />
 					</div>
 				</div>
 				<PinDetailsSheet />

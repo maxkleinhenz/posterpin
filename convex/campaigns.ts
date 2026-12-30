@@ -1,9 +1,14 @@
 import { ConvexError, v } from "convex/values";
 
 import { internalMutation, mutation, query } from "./_generated/server";
-import { insertCampaignSchema } from "./schema";
+import {
+	type InsertCampaign,
+	insertCampaignSchema,
+	updateCampaignSchema,
+} from "./schema";
 import { ensureSeedCampaign } from "./seedHelpers";
 import {
+	requireCampaign,
 	validateCampaignDates,
 	validateColor,
 	validateCoordinates,
@@ -34,23 +39,34 @@ export const list = query({
 
 export const add = mutation({
 	args: insertCampaignSchema,
-	handler: async (ctx, args) => {
-		validateCoordinates(args.latitude, args.longitude);
-		validateCampaignDates(args.startAt, args.endAt);
-		validateColor(args.color);
-		const name = args.name.trim();
-		if (!name || name.length > 200)
-			throw new ConvexError("Name muss zwischen 1 und 200 Zeichen lang sein.");
-		if (args.description && args.description.length > 5000)
-			throw new ConvexError("Beschreibung ist zu lang.");
-		return await ctx.db.insert("campaigns", {
-			name,
-			description: args.description?.trim() || undefined,
-			color: args.color,
-			latitude: args.latitude,
-			longitude: args.longitude,
-			startAt: args.startAt,
-			endAt: args.endAt,
-		});
+	handler: async (ctx, args) =>
+		await ctx.db.insert("campaigns", parseCampaign(args)),
+});
+
+export const update = mutation({
+	args: updateCampaignSchema,
+	handler: async (ctx, { id, ...args }) => {
+		await requireCampaign(ctx, id);
+		await ctx.db.patch("campaigns", id, parseCampaign(args));
 	},
 });
+
+function parseCampaign(args: InsertCampaign) {
+	validateCoordinates(args.latitude, args.longitude);
+	validateCampaignDates(args.startAt, args.endAt);
+	validateColor(args.color);
+	const name = args.name.trim();
+	if (!name || name.length > 200)
+		throw new ConvexError("Name muss zwischen 1 und 200 Zeichen lang sein.");
+	if (args.description && args.description.length > 5000)
+		throw new ConvexError("Beschreibung ist zu lang.");
+	return {
+		name,
+		description: args.description?.trim() || undefined,
+		color: args.color,
+		latitude: args.latitude,
+		longitude: args.longitude,
+		startAt: args.startAt,
+		endAt: args.endAt,
+	};
+}

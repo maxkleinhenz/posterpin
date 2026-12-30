@@ -63,6 +63,63 @@ describe("campaign validation", () => {
 	});
 });
 
+describe("campaign editing", () => {
+	it("replaces the fields and clears the ones left out", async () => {
+		const t = setup();
+		const id = await t.mutation(api.campaigns.add, {
+			...campaign,
+			description: "Old",
+			startAt: 100,
+			endAt: 200,
+		});
+		await t.mutation(api.campaigns.update, {
+			id,
+			name: "  Renamed  ",
+			color: "blue",
+			latitude: 52,
+			longitude: 14,
+			startAt: 150,
+		});
+		const stored = await t.query(api.campaigns.getById, { id });
+		expect(stored).toEqual({
+			_id: id,
+			_creationTime: expect.any(Number),
+			name: "Renamed",
+			color: "blue",
+			latitude: 52,
+			longitude: 14,
+			startAt: 150,
+		});
+	});
+
+	it.each([
+		{ name: "   " },
+		{ name: "x".repeat(201) },
+		{ description: "x".repeat(5001) },
+		{ latitude: 91 },
+		{ endAt: 100 },
+		{ startAt: 200, endAt: 100 },
+		{ color: "constructor" },
+	])("rejects invalid changes %# and keeps the campaign", async (invalid) => {
+		const t = setup();
+		const id = await t.mutation(api.campaigns.add, campaign);
+		const before = await t.query(api.campaigns.getById, { id });
+		await expect(
+			t.mutation(api.campaigns.update, { id, ...campaign, ...invalid }),
+		).rejects.toThrow(/Name|Beschreibung|Koordinaten|Enddatum|Farbe/);
+		expect(await t.query(api.campaigns.getById, { id })).toEqual(before);
+	});
+
+	it("rejects changes to a deleted campaign", async () => {
+		const t = setup();
+		const id = await t.mutation(api.campaigns.add, campaign);
+		await t.run(async (ctx) => ctx.db.delete(id));
+		await expect(
+			t.mutation(api.campaigns.update, { id, ...campaign }),
+		).rejects.toThrow("Kampagne nicht gefunden");
+	});
+});
+
 describe("pins", () => {
 	it("rejects invalid coordinates and colors on insert and update", async () => {
 		const t = setup();
