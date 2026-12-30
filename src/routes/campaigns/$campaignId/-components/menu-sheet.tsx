@@ -35,6 +35,11 @@ import { useAppStore } from "@/store/app-store";
 import { getPinStatus, normalizePinColor } from "../../../../../shared/pins";
 import { MapPanel } from "./map-panel";
 
+// Fits a date that wraps. The gap keeps the color lines of neighboring rows
+// apart, which would look like a single one otherwise.
+const ROW_HEIGHT_PX = 64;
+const ROW_GAP_PX = 12;
+
 export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 	const maps = useMap();
 	const map = maps.current ?? maps.default;
@@ -112,7 +117,7 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 				className="px-4"
 				items={pins}
 				getItemKey={(index) => pins[index]._id}
-				estimateSize={() => 60}
+				estimateSize={() => ROW_HEIGHT_PX + ROW_GAP_PX}
 				renderItem={(item) => {
 					const pin =
 						item.hangAt == null && item.tookDownAt == null
@@ -164,9 +169,12 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 											}),
 									};
 					return (
-						<div className="grid grid-cols-[6px_1fr_auto] gap-2 rounded-md">
+						<div
+							className="grid grid-cols-[6px_1fr_auto] items-center gap-2"
+							style={{ height: ROW_HEIGHT_PX }}
+						>
 							<div
-								className={`rounded-full ${colors[normalizePinColor(item.color)].bg}`}
+								className={`self-stretch ${colors[normalizePinColor(item.color)].bg}`}
 							/>
 							<div className={pin.muted ? "text-muted-foreground" : ""}>
 								<div className="flex gap-1 items-center">

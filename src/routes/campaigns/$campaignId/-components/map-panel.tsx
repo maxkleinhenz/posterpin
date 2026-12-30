@@ -122,7 +122,14 @@ export function MapPanel({
 						{trigger}
 					</Trigger>
 				</TooltipTrigger>
-				<TooltipContent>{label}</TooltipContent>
+				<TooltipContent
+					className="px-2 py-1 text-xs"
+					// Like the buttons next to it: the title bar is at the top of the map,
+					// the map controls are at its right edge.
+					side={side === "left" ? "bottom" : "left"}
+				>
+					{label}
+				</TooltipContent>
 			</Tooltip>
 			{isSmallDevice ? (
 				<SheetContent id={id} side="bottom" className={mobileClassName}>

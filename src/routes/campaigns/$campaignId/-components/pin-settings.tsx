@@ -235,7 +235,7 @@ function ColorButton({
 }) {
 	return (
 		<Button
-			className={cn("size-10", colors[color].bg)}
+			className={cn("size-10 rounded-full", colors[color].bg)}
 			onClick={() => onToggle()}
 			aria-label={colors[color].label}
 			aria-pressed={selected}

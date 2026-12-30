@@ -172,7 +172,7 @@ export default function CreateCampaign() {
 			<DialogContent
 				// Previews the box the campaign gets on the dashboard. While fading
 				// out the form is still filled, so it must not be submitted again.
-				className="rounded-2xl border-6 sm:border-8 transition-[border-color] data-[state=closed]:pointer-events-none motion-reduce:transition-none sm:max-w-2xl"
+				className="border-6 sm:border-8 transition-[border-color] data-[state=closed]:pointer-events-none motion-reduce:transition-none sm:max-w-2xl"
 				style={{ borderColor: colors[watchedColor].rgb }}
 			>
 				<DialogHeader>
@@ -449,7 +449,7 @@ function ColorField({
 						key={color}
 						title={colors[color].label}
 						className={cn(
-							"relative grid size-10 cursor-pointer place-items-center rounded-md outline-offset-2 outline-foreground has-focus-visible:outline-2",
+							"relative grid size-10 cursor-pointer place-items-center rounded-full outline-offset-2 outline-foreground has-focus-visible:outline-2",
 							colors[color].bg,
 							colors[color].text,
 						)}

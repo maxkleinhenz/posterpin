@@ -6,13 +6,14 @@ import { useShallow } from "zustand/react/shallow";
 
 import { colors } from "@/colors";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { AddPin } from "@/icons";
 import { type GeolocationState, hasFreshLocation } from "@/lib/use-geolocation";
+import { cn } from "@/lib/utils";
 import { useAddPinMutation } from "@/queries/pins";
 import { useAppStore } from "@/store/app-store";
 
 import DrawingControl from "./drawing-control";
+import MapDock from "./map-dock";
 import PinColorPopover from "./pin-color-popover";
 
 export default function PinControl({
@@ -40,65 +41,77 @@ export default function PinControl({
 
 	if (mode.mode === "planning") {
 		return (
-			<div className="absolute bottom-10 inset-x-0 flex px-16 flex-col items-center gap-2">
-				<output className="bg-blue-600 text-white text-center text-sm px-4 py-2 rounded-md shadow-md">
+			<MapDock className="flex items-center gap-2 bg-background p-1 shadow-md paper-buttons max-sm:flex-col max-sm:items-stretch sm:pl-4">
+				<output className="text-sm text-balance text-muted-foreground max-sm:px-3 max-sm:pt-2">
 					{!canPlan
 						? "Bitte geplante Plakate und eine Farbe in den Einstellungen einblenden."
 						: pendingPlans
 							? "Plakat wird gespeichert…"
 							: "Klicke oder tippe auf die Karte, um ein Plakat zu planen."}
 				</output>
-				<Button variant="outline" onClick={() => setMode({ mode: "none" })}>
+				<Button
+					variant="secondary"
+					className="h-11 px-4"
+					onClick={() => setMode({ mode: "none" })}
+				>
 					Beenden
 				</Button>
-			</div>
+			</MapDock>
 		);
 	}
 
-	return (
-		<div className="flex gap-2 absolute left-1/2 -translate-x-1/2 bottom-10 justify-center">
-			{canSetPins && hasFreshLocation(geolocation) ? (
-				pinFilter.colors[pinColor] ? (
-					<ButtonGroup>
-						<Button
-							className={`shadow-md p-6 ${colors[pinColor].bg} ${colors[pinColor].text}`}
-							size="lg"
-							disabled={addPin.isPending}
-							onClick={() => {
-								if (
-									!hasFreshLocation(geolocation) ||
-									geolocation.latitude == null ||
-									geolocation.longitude == null ||
-									addPin.isPending
-								)
-									return;
-								addPin.mutate({
-									latitude: geolocation.latitude,
-									longitude: geolocation.longitude,
-									campaignId: campaignId as Id<"campaigns">,
-									color: pinColor,
-								});
-							}}
-						>
-							<AddPin className="size-5" />{" "}
-							{addPin.isPending ? "Speichere…" : "Plakat hängen"}
-						</Button>
-						<PinColorPopover
-							selectedColor={pinColor}
-							onSelectColor={setPinColor}
-							disabled={addPin.isPending}
-						/>
-					</ButtonGroup>
-				) : (
-					<p className="bg-background text-sm p-2 rounded-full shadow-md">
-						Keine Farbe ausgewählt
-					</p>
-				)
-			) : (
-				<output className="flex gap-2 items-center bg-background text-sm p-2 rounded-full">
-					<LocateOff className="size-5" /> Standort nicht verfügbar
+	if (!canSetPins || !hasFreshLocation(geolocation))
+		return (
+			<MapDock className="bg-background shadow-md">
+				<output className="flex items-center gap-2 px-4 py-3 text-sm">
+					<LocateOff className="size-5 text-muted-foreground" /> Standort nicht
+					verfügbar
 				</output>
-			)}
-		</div>
+			</MapDock>
+		);
+
+	if (!pinFilter.colors[pinColor])
+		return (
+			<MapDock className="bg-background shadow-md">
+				<p className="px-4 py-3 text-sm">Keine Farbe ausgewählt</p>
+			</MapDock>
+		);
+
+	// A poster of its own, in the color it will be hung in.
+	return (
+		<MapDock className="flex shadow-md focus-inside">
+			<Button
+				className={cn(
+					"h-13 px-5 text-base font-bold",
+					colors[pinColor].bg,
+					colors[pinColor].text,
+				)}
+				disabled={addPin.isPending}
+				onClick={() => {
+					if (
+						!hasFreshLocation(geolocation) ||
+						geolocation.latitude == null ||
+						geolocation.longitude == null ||
+						addPin.isPending
+					)
+						return;
+					addPin.mutate({
+						latitude: geolocation.latitude,
+						longitude: geolocation.longitude,
+						campaignId: campaignId as Id<"campaigns">,
+						color: pinColor,
+					});
+				}}
+			>
+				<AddPin className="size-5" />{" "}
+				{addPin.isPending ? "Speichere…" : "Plakat hängen"}
+			</Button>
+			<PinColorPopover
+				selectedColor={pinColor}
+				onSelectColor={setPinColor}
+				className="size-13 border-l border-current/20 [&_svg]:size-6"
+				disabled={addPin.isPending}
+			/>
+		</MapDock>
 	);
 }

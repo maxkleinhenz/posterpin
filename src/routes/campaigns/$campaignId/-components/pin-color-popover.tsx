@@ -1,7 +1,6 @@
-import { Check, X } from "lucide-react";
+import { Check, Palette, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
-import ColorWheel from "@/assets/color-wheel.svg";
 import { colors, type PinColor } from "@/colors";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,13 +18,13 @@ export default function PinColorPopover({
 	selectedColor,
 	onSelectColor,
 	description = "Wähle eine Farbe für dein Plakat aus.",
-	wheelClassName,
+	className,
 	disabled,
 }: {
 	selectedColor: PinColor;
 	onSelectColor: (color: PinColor) => void;
 	description?: string;
-	wheelClassName?: string;
+	className?: string;
 	disabled?: boolean;
 }) {
 	const { pinFilter } = useAppStore(
@@ -38,16 +37,16 @@ export default function PinColorPopover({
 		<Popover>
 			<PopoverTrigger asChild>
 				<Button
-					className={`shadow-md h-full min-h-11 min-w-11 p-2 transition-all ${colors[selectedColor].bg}`}
-					size="lg"
+					size="icon-xl"
+					className={cn(
+						colors[selectedColor].bg,
+						colors[selectedColor].text,
+						className,
+					)}
 					disabled={disabled}
 					aria-label={`Farbe wählen: ${colors[selectedColor].label}`}
 				>
-					<img
-						src={ColorWheel}
-						alt="Color Wheel"
-						className={cn("size-8", wheelClassName)}
-					/>
+					<Palette className="size-5" />
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent>
@@ -84,7 +83,7 @@ function ColorButton({
 }) {
 	return (
 		<Button
-			className={`size-10 ${colors[color].bg}`}
+			className={cn("size-10 rounded-full", colors[color].bg)}
 			onClick={() => onSelectColor(color)}
 			disabled={disabled}
 			aria-label={colors[color].label}

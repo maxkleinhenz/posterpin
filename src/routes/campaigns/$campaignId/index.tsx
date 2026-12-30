@@ -21,6 +21,7 @@ import MapLibre, {
 } from "react-map-gl/maplibre";
 import { useShallow } from "zustand/react/shallow";
 
+import { getPrimaryStyle } from "@/colors";
 import { Button } from "@/components/ui/button";
 import {
 	Tooltip,
@@ -35,6 +36,7 @@ import { pinQueries, useAddPlannedPinMutation } from "@/queries/pins";
 import { type Mode, useAppStore } from "@/store/app-store";
 import { getMapStyleUrl, useMapSettings } from "@/store/map-settings";
 
+import { normalizePinColor } from "../../../../shared/pins";
 import DrawingLayer from "./-components/drawing-layer";
 import FocusedPinMarker from "./-components/focused-pin-marker";
 import AccuracyCricle from "./-components/map-accuracy-cricle";
@@ -274,10 +276,14 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 				{/* The map chrome sits outside the viewport: the viewport is pinned
 				    while a panel slides, and these have to follow the shrinking map
 				    area frame by frame instead. */}
-				<MapControls geolocation={geolocation} />
-				<PinControl canSetPins={hasLocation} geolocation={geolocation} />
-				<div className="absolute top-4 left-4 flex gap-2">
-					<div className="flex items-center gap-2 p-1 bg-background rounded-md shadow-md">
+				<div
+					// The title and what is switched on have the campaign's color.
+					className="contents"
+					style={getPrimaryStyle(normalizePinColor(campaign.color))}
+				>
+					<MapControls geolocation={geolocation} />
+					<PinControl canSetPins={hasLocation} geolocation={geolocation} />
+					<div className="absolute top-4 left-4 flex max-w-[calc(100%-2rem)] items-center bg-primary p-1 pr-4 text-primary-foreground shadow-md focus-inside [&>button]:hover:bg-primary-foreground/10 [&>button]:hover:text-primary-foreground">
 						<Tooltip>
 							<TooltipTrigger asChild>
 								<Button
@@ -286,18 +292,17 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 									aria-label="Zurück zu den Kampagnen"
 									onClick={() => navigate({ to: "/" })}
 								>
-									<ArrowLeft />
+									<ArrowLeft className="size-5" />
 								</Button>
 							</TooltipTrigger>
 							<TooltipContent className="px-2 py-1 text-xs" side="bottom">
 								Zurück
 							</TooltipContent>
 						</Tooltip>
-					</div>
-					<div className="flex items-center gap-2 py-1 px-1 pe-4 bg-background rounded-md shadow-md">
 						<MenuSheet campaign={campaign} />
-
-						<h1 className="font-semibold">{campaign.name}</h1>
+						<h1 className="ml-2 truncate text-lg font-bold tracking-tight md:text-xl">
+							{campaign.name}
+						</h1>
 					</div>
 				</div>
 				<PinDetailsSheet />

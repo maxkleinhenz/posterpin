@@ -1,11 +1,12 @@
 import { useMediaQuery } from "@uidotdev/usehooks";
-import { Circle, Eraser, Pencil, Pentagon, X } from "lucide-react";
+import { Circle, Eraser, Pencil, Pentagon } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
 import { Button } from "@/components/ui/button";
 import { type DrawingTool, useAppStore } from "@/store/app-store";
 
 import { penWidths } from "../../../../../shared/drawings";
+import MapDock from "./map-dock";
 import PinColorPopover from "./pin-color-popover";
 
 const drawingTools = [
@@ -58,15 +59,15 @@ export default function DrawingControl({ tool }: { tool: DrawingTool }) {
 	const draw = () => setMode({ mode: "drawing", tool: activeTool.value });
 
 	return (
-		<div className="absolute bottom-10 inset-x-0 flex pl-2 pr-16 sm:px-16 flex-col items-center gap-2 pointer-events-none *:pointer-events-auto">
-			<output className="bg-blue-600 text-white text-center text-sm px-4 py-2 rounded-md shadow-md">
+		<MapDock className="grid max-w-lg gap-1 bg-background p-1 shadow-md">
+			<output className="px-3 pt-2 pb-1 text-sm text-balance text-muted-foreground">
 				{erasing
 					? `Tippe auf Zeichnungen oder ziehe darüber, um sie zu löschen. ${panHint}`
 					: !isColorVisible
 						? "Bitte eine Farbe in den Einstellungen einblenden."
 						: `${activeTool.hint} ${panHint}`}
 			</output>
-			<div className="flex flex-wrap items-center justify-center gap-1 p-1 bg-background rounded-md shadow-md">
+			<div className="grid grid-cols-5 gap-1 paper-buttons sm:flex [&>button]:h-11 [&>button]:max-sm:w-full [&>button]:sm:flex-1">
 				{drawingTools.map(({ value, label, Icon }) => (
 					<Button
 						key={value}
@@ -118,17 +119,15 @@ export default function DrawingControl({ tool }: { tool: DrawingTool }) {
 						draw();
 					}}
 					description="Wähle eine Farbe zum Zeichnen aus."
-					wheelClassName="size-6"
 				/>
 				<Button
 					variant="ghost"
-					className="h-11 border-l rounded-l-none max-sm:px-3"
+					className="max-sm:col-span-2 max-sm:px-2 sm:px-4"
 					onClick={() => setMode({ mode: "none" })}
 				>
-					<X className="size-5 sm:hidden" />
-					<span className="max-sm:sr-only">Beenden</span>
+					Beenden
 				</Button>
 			</div>
-		</div>
+		</MapDock>
 	);
 }

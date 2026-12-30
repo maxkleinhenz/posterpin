@@ -244,7 +244,6 @@ export default function PinDetailsSheet() {
 								onSelectColor={(color) =>
 									updateColor.mutate({ id: pin._id, color })
 								}
-								wheelClassName="size-5"
 							/>
 							{status === "planned" && (
 								<Button

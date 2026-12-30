@@ -1,10 +1,10 @@
 import {
 	LocateFixed,
 	LocateOff,
+	Minus,
 	Navigation2,
 	Pencil,
-	ZoomIn,
-	ZoomOut,
+	Plus,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMap } from "react-map-gl/maplibre";
@@ -153,7 +153,7 @@ export default function MapControls({
 		<div className="absolute bottom-10 right-2 grid gap-2 pointer-events-none *:pointer-events-auto">
 			<div
 				className={cn(
-					"py-2 mx-auto rounded-full transition-all transition-discrete duration-400",
+					"grid bg-background p-1 shadow-md transition-all transition-discrete duration-400 paper-buttons",
 					{
 						// Hidden for taps as well, so they reach the map.
 						"invisible opacity-0 delay-500": bearing === 0,
@@ -163,8 +163,7 @@ export default function MapControls({
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button
-							className="rounded-full"
-							variant="default"
+							variant="ghost"
 							size="icon-xl"
 							onClick={() =>
 								map?.easeTo({
@@ -174,7 +173,7 @@ export default function MapControls({
 							}
 						>
 							<Navigation2
-								className="transition-transform"
+								className="size-5 fill-current transition-transform"
 								style={{ transform: `rotate(${-bearing}deg)` }}
 							/>
 							<span className="sr-only">Kompass nach Norden</span>
@@ -186,7 +185,7 @@ export default function MapControls({
 				</Tooltip>
 			</div>
 
-			<div className="grid gap-2 p-1 bg-background rounded-md shadow-md">
+			<div className="grid gap-1 bg-background p-1 shadow-md paper-buttons">
 				<PinSettingsPopup />
 				<Tooltip>
 					<TooltipTrigger asChild>
@@ -225,7 +224,7 @@ export default function MapControls({
 					</TooltipContent>
 				</Tooltip>
 			</div>
-			<div className="grid gap-2 p-1 bg-background rounded-md shadow-md">
+			<div className="grid gap-1 bg-background p-1 shadow-md paper-buttons">
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button
@@ -233,7 +232,7 @@ export default function MapControls({
 							size="icon-xl"
 							onClick={() => map?.zoomIn({ animate: true })}
 						>
-							<ZoomIn className="size-5" />
+							<Plus className="size-5" />
 							<span className="sr-only">Hineinzoomen</span>
 						</Button>
 					</TooltipTrigger>
@@ -248,7 +247,7 @@ export default function MapControls({
 							size="icon-xl"
 							onClick={() => map?.zoomOut({ animate: true })}
 						>
-							<ZoomOut className="size-5" />
+							<Minus className="size-5" />
 							<span className="sr-only">Herauszoomen</span>
 						</Button>
 					</TooltipTrigger>

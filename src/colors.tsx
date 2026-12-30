@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import type { PinColor } from "../shared/pins";
 
 export type { PinColor } from "../shared/pins";
@@ -67,3 +69,12 @@ export const colors = {
 	PinColor,
 	{ label: string; rgb: string; bg: string; text: string }
 >;
+
+// Makes a color the primary one for everything inside of the element.
+export function getPrimaryStyle(color: PinColor) {
+	const { rgb, text } = colors[color];
+	return {
+		"--primary": rgb,
+		"--primary-foreground": text === "text-black" ? "#000" : "#fff",
+	} as CSSProperties;
+}

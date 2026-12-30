@@ -18,3 +18,7 @@ work.
 
 <!-- To turn this off, run npx convex ai-files disable. -->
 <!-- END:convex-agent-rules -->
+
+## Design
+
+Before building or changing UI, read DESIGN.md.
