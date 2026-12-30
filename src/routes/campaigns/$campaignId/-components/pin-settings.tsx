@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Check, SlidersHorizontal } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useState, type RefObject } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { colors, type PinColor } from "@/colors";
@@ -32,8 +32,35 @@ const filterItems: {
 	{ key: "planned", label: "Geplant", color: "bg-blue-500" },
 ];
 
-export default function PinSettingsPopup() {
-	const [open, setOpen] = useState(false);
+export function useSettingsChanged() {
+	const mapStyle = useMapSettings((state) => state.mapStyle);
+	const { pinFilter, isAuracyVisible } = useAppStore(
+		useShallow((state) => ({
+			pinFilter: state.pinFilter,
+			isAuracyVisible: state.isAuracyVisible,
+		})),
+	);
+	return (
+		defaultFilter.hung !== pinFilter.hung ||
+		defaultFilter.planned !== pinFilter.planned ||
+		defaultFilter.tookDown !== pinFilter.tookDown ||
+		isAuracyVisible !== defaultAuracyVisiblity ||
+		mapStyle !== defaultMapStyle ||
+		Object.values(pinFilter.colors).some((c) => !c)
+	);
+}
+
+export default function PinSettingsPopup({
+	open: openFromOutside,
+	onOpenChange,
+	openedBy,
+}: {
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	openedBy?: RefObject<HTMLButtonElement | null>;
+}) {
+	const [ownOpen, setOwnOpen] = useState(false);
+	const open = openFromOutside ?? ownOpen;
 	const mapStyleId = useId();
 	const mapStyle = useMapSettings((state) => state.mapStyle);
 	const setMapStyle = useMapSettings((state) => state.setMapStyle);
@@ -48,39 +75,29 @@ export default function PinSettingsPopup() {
 			})),
 		);
 
-	const changedSettings = useMemo(() => {
-		return (
-			defaultFilter.hung !== pinFilter.hung ||
-			defaultFilter.planned !== pinFilter.planned ||
-			defaultFilter.tookDown !== pinFilter.tookDown ||
-			isAuracyVisible !== defaultAuracyVisiblity ||
-			mapStyle !== defaultMapStyle ||
-			Object.values(pinFilter.colors).some((c) => !c)
-		);
-	}, [
-		pinFilter.hung,
-		pinFilter.planned,
-		pinFilter.tookDown,
-		isAuracyVisible,
-		mapStyle,
-		pinFilter.colors,
-	]);
+	const changedSettings = useSettingsChanged();
 
 	return (
 		<MapPanel
 			side="right"
 			open={open}
-			onOpenChange={setOpen}
+			onOpenChange={onOpenChange ?? setOwnOpen}
 			title="Einstellungen"
 			description="Anpassungen von Karteneinstellungen"
 			label="Einstellungen"
 			mobileClassName="gap-0 rounded-t-md w-full max-h-4/5"
 			trigger={
-				<Button size="icon-xl" variant={changedSettings ? "default" : "ghost"}>
-					<SlidersHorizontal className="size-5" />
-					<span className="sr-only">Einstellungen</span>
-				</Button>
+				openedBy ? undefined : (
+					<Button
+						size="icon-xl"
+						variant={changedSettings ? "default" : "ghost"}
+					>
+						<SlidersHorizontal className="size-5" />
+						<span className="sr-only">Einstellungen</span>
+					</Button>
+				)
 			}
+			openedBy={openedBy}
 		>
 			<ItemGroup className="rounded-md overflow-auto px-2">
 				<Item className="hover:bg-muted/50">
@@ -235,14 +252,16 @@ function ColorButton({
 }) {
 	return (
 		<Button
-			className={cn("size-10 rounded-full", colors[color].bg)}
+			className={cn(
+				"size-10 rounded-full",
+				colors[color].bg,
+				colors[color].text,
+			)}
 			onClick={() => onToggle()}
 			aria-label={colors[color].label}
 			aria-pressed={selected}
 		>
-			{selected && (
-				<Check className="stroke-3 rounded-full bg-muted text-muted-foreground size-4 p-0.5" />
-			)}
+			{selected && <Check aria-hidden className="size-5 stroke-3" />}
 		</Button>
 	);
 }

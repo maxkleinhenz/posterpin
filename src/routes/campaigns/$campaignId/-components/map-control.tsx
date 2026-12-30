@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@uidotdev/usehooks";
 import {
 	LocateFixed,
 	LocateOff,
@@ -25,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 
+import MapMoreMenu from "./map-more-menu";
 import PinSettingsPopup from "./pin-settings";
 
 export default function MapControls({
@@ -38,6 +40,9 @@ export default function MapControls({
 	const planning = useAppStore((state) => state.mode.mode === "planning");
 	const drawing = useAppStore((state) => state.mode.mode === "drawing");
 	const setMode = useAppStore((state) => state.setMode);
+	const isSmallDevice = useMediaQuery("only screen and (max-width : 768px)");
+	const moreRef = useRef<HTMLButtonElement>(null);
+	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [bearing, setBearing] = useState(0);
 	const [followMode, setFollowMode] = useState(false);
 
@@ -185,45 +190,66 @@ export default function MapControls({
 				</Tooltip>
 			</div>
 
-			<div className="grid gap-1 bg-background p-1 shadow-md paper-buttons">
-				<PinSettingsPopup />
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant={planning ? "default" : "ghost"}
-							size="icon-xl"
-							aria-pressed={planning}
-							onClick={() => setMode({ mode: planning ? "none" : "planning" })}
-						>
-							<PinMarkerPlanned className="size-5" />
-							<span className="sr-only">Planen</span>
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent className="px-2 py-1 text-xs" side="left">
-						Planen
-					</TooltipContent>
-				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant={drawing ? "default" : "ghost"}
-							size="icon-xl"
-							aria-pressed={drawing}
-							onClick={() =>
-								setMode(
-									drawing ? { mode: "none" } : { mode: "drawing", tool: "pen" },
-								)
-							}
-						>
-							<Pencil className="size-5" />
-							<span className="sr-only">Zeichnen</span>
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent className="px-2 py-1 text-xs" side="left">
-						Zeichnen
-					</TooltipContent>
-				</Tooltip>
-			</div>
+			{isSmallDevice ? (
+				<div className="bg-background p-1 shadow-md paper-buttons">
+					<MapMoreMenu
+						triggerRef={moreRef}
+						onOpenSettings={() => setSettingsOpen(true)}
+					/>
+					<PinSettingsPopup
+						open={settingsOpen}
+						onOpenChange={setSettingsOpen}
+						openedBy={moreRef}
+					/>
+				</div>
+			) : (
+				<div className="grid gap-1 bg-background p-1 shadow-md paper-buttons">
+					<PinSettingsPopup
+						open={settingsOpen}
+						onOpenChange={setSettingsOpen}
+					/>
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								variant={planning ? "default" : "ghost"}
+								size="icon-xl"
+								aria-pressed={planning}
+								onClick={() =>
+									setMode({ mode: planning ? "none" : "planning" })
+								}
+							>
+								<PinMarkerPlanned className="size-5" />
+								<span className="sr-only">Planen</span>
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent className="px-2 py-1 text-xs" side="left">
+							Planen
+						</TooltipContent>
+					</Tooltip>
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								variant={drawing ? "default" : "ghost"}
+								size="icon-xl"
+								aria-pressed={drawing}
+								onClick={() =>
+									setMode(
+										drawing
+											? { mode: "none" }
+											: { mode: "drawing", tool: "pen" },
+									)
+								}
+							>
+								<Pencil className="size-5" />
+								<span className="sr-only">Zeichnen</span>
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent className="px-2 py-1 text-xs" side="left">
+							Zeichnen
+						</TooltipContent>
+					</Tooltip>
+				</div>
+			)}
 			<div className="grid gap-1 bg-background p-1 shadow-md paper-buttons">
 				<Tooltip>
 					<TooltipTrigger asChild>

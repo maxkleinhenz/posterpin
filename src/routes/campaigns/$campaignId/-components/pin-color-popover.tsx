@@ -83,18 +83,18 @@ function ColorButton({
 }) {
 	return (
 		<Button
-			className={cn("size-10 rounded-full", colors[color].bg)}
+			className={cn(
+				"size-10 rounded-full",
+				colors[color].bg,
+				colors[color].text,
+			)}
 			onClick={() => onSelectColor(color)}
 			disabled={disabled}
 			aria-label={colors[color].label}
 			aria-pressed={selected}
 		>
-			{selected && (
-				<Check className="stroke-3 rounded-full bg-muted text-muted-foreground size-4 p-0.5" />
-			)}
-			{disabled && (
-				<X className="stroke-3 rounded-full bg-muted text-muted-foreground size-4 p-0.5" />
-			)}
+			{selected && <Check aria-hidden className="size-5 stroke-3" />}
+			{disabled && <X aria-hidden className="size-5 stroke-3" />}
 		</Button>
 	);
 }

@@ -62,7 +62,7 @@ export default function PinControl({
 
 	if (!canSetPins || !hasFreshLocation(geolocation))
 		return (
-			<MapDock className="bg-background shadow-md">
+			<MapDock centered className="bg-background shadow-md">
 				<output className="flex items-center gap-2 px-4 py-3 text-sm">
 					<LocateOff className="size-5 text-muted-foreground" /> Standort nicht
 					verfügbar
@@ -72,17 +72,18 @@ export default function PinControl({
 
 	if (!pinFilter.colors[pinColor])
 		return (
-			<MapDock className="bg-background shadow-md">
+			<MapDock centered className="bg-background shadow-md">
 				<p className="px-4 py-3 text-sm">Keine Farbe ausgewählt</p>
 			</MapDock>
 		);
 
 	// A poster of its own, in the color it will be hung in.
 	return (
-		<MapDock className="flex shadow-md focus-inside">
+		<MapDock centered className="flex shadow-md focus-inside">
 			<Button
 				className={cn(
-					"h-13 px-5 text-base font-bold",
+					// Narrower on the smallest phones, to stay clear of the map controls.
+					"h-13 px-5 text-base font-bold max-[22rem]:text-sm max-[22rem]:has-[>svg]:px-2",
 					colors[pinColor].bg,
 					colors[pinColor].text,
 				)}

@@ -8,6 +8,7 @@ import {
 	useState,
 	type ReactElement,
 	type ReactNode,
+	type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -74,6 +75,7 @@ export function MapPanel({
 	description,
 	label,
 	trigger,
+	openedBy,
 	children,
 	mobileClassName,
 }: {
@@ -83,7 +85,10 @@ export function MapPanel({
 	title: ReactNode;
 	description: ReactNode;
 	label: string;
-	trigger: ReactElement;
+	trigger?: ReactElement;
+	// Instead of a trigger, when a button elsewhere opens the panel. It gets the
+	// focus back.
+	openedBy?: RefObject<HTMLButtonElement | null>;
 	children: ReactNode;
 	mobileClassName?: string;
 }) {
@@ -109,30 +114,37 @@ export function MapPanel({
 			open={isSmallDevice && open}
 			onOpenChange={onOpenChange}
 		>
-			<Tooltip>
-				<TooltipTrigger asChild>
-					<Trigger
-						{...(isSmallDevice
-							? { asChild: true }
-							: { onClick: () => onOpenChange(!open) })}
-						ref={triggerRef}
-						aria-expanded={open}
-						aria-controls={open ? id : undefined}
+			{trigger && (
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Trigger
+							{...(isSmallDevice
+								? { asChild: true }
+								: { onClick: () => onOpenChange(!open) })}
+							ref={triggerRef}
+							aria-expanded={open}
+							aria-controls={open ? id : undefined}
+						>
+							{trigger}
+						</Trigger>
+					</TooltipTrigger>
+					<TooltipContent
+						className="px-2 py-1 text-xs"
+						// Like the buttons next to it: the title bar is at the top of the map,
+						// the map controls are at its right edge.
+						side={side === "left" ? "bottom" : "left"}
 					>
-						{trigger}
-					</Trigger>
-				</TooltipTrigger>
-				<TooltipContent
-					className="px-2 py-1 text-xs"
-					// Like the buttons next to it: the title bar is at the top of the map,
-					// the map controls are at its right edge.
-					side={side === "left" ? "bottom" : "left"}
-				>
-					{label}
-				</TooltipContent>
-			</Tooltip>
+						{label}
+					</TooltipContent>
+				</Tooltip>
+			)}
 			{isSmallDevice ? (
-				<SheetContent id={id} side="bottom" className={mobileClassName}>
+				<SheetContent
+					id={id}
+					side="bottom"
+					className={mobileClassName}
+					onCloseAutoFocus={() => openedBy?.current?.focus()}
+				>
 					<SheetHeader className="pr-12">
 						<SheetTitle>{title}</SheetTitle>
 						<SheetDescription>{description}</SheetDescription>

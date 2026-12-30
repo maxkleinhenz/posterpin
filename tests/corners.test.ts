@@ -19,13 +19,10 @@ const allowed: Record<string, [count: number, reason: string]> = {
 	[`${map}/-components/drawing-control.tsx`]: [1, "the pen stroke itself"],
 	[`${map}/-components/focused-pin-marker.tsx`]: [1, "ring around a pin"],
 	[`${map}/-components/reposition-marker.tsx`]: [1, "ring around a pin"],
-	[`${map}/-components/pin-color-popover.tsx`]: [
-		3,
-		"color choice, and the marks on it",
-	],
+	[`${map}/-components/pin-color-popover.tsx`]: [1, "color choice"],
 	[`${map}/-components/pin-settings.tsx`]: [
-		3,
-		"color choice, and the marks on chosen options",
+		2,
+		"color choice, and the mark on the chosen map style",
 	],
 };
 
