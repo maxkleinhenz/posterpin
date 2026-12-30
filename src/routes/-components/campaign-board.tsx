@@ -103,7 +103,7 @@ export default function CampaignBoard({
 			{done.length > 0 && (
 				<details className="group/done">
 					<summary className="flex min-h-11 cursor-pointer list-none items-center justify-between border-b font-semibold outline-offset-2 outline-foreground focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
-						{`Nichts zu tun (${done.length})`}
+						{`Abgeschlossen (${done.length})`}
 						<ChevronDown
 							aria-hidden
 							className="size-5 group-open/done:rotate-180"

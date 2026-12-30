@@ -79,7 +79,7 @@ it("folds away ended campaigns that need nothing more", () => {
 		["cleared", ended, { tookDown: 5 }],
 		["never used", ended, {}],
 	);
-	const done = screen.getByText("Nichts zu tun (2)").closest("details")!;
+	const done = screen.getByText("Abgeschlossen (2)").closest("details")!;
 	expect(done.open).toBe(false);
 	expect(within(done).getByText("cleared")).toBeDefined();
 	expect(within(done).getByText("never used")).toBeDefined();
@@ -91,21 +91,21 @@ it("does not call an ended campaign overdue until its posters are known", () => 
 	show(["loading", ended]);
 	expect(screen.queryByRole("heading", { name: "Überfällig" })).toBeNull();
 	expect(within(section("Beendet")).getByText("loading")).toBeDefined();
-	expect(screen.queryByText(/Nichts zu tun/)).toBeNull();
+	expect(screen.queryByText(/Abgeschlossen/)).toBeNull();
 });
 
 it("shows only the accordion when all ended campaigns are cleared", () => {
 	show(["cleared", ended, { tookDown: 5 }]);
 	expect(screen.queryByRole("heading", { name: "Überfällig" })).toBeNull();
 	expect(screen.queryByRole("heading", { name: "Beendet" })).toBeNull();
-	expect(screen.getByText("Nichts zu tun (1)")).toBeDefined();
+	expect(screen.getByText("Abgeschlossen (1)")).toBeDefined();
 });
 
 it("never folds away running or upcoming campaigns, even without posters", () => {
 	show(["empty", running, {}], ["soon", upcoming, {}]);
 	expect(within(section("Läuft")).getByText("empty")).toBeDefined();
 	expect(within(section("Demnächst")).getByText("soon")).toBeDefined();
-	expect(screen.queryByText(/Nichts zu tun/)).toBeNull();
+	expect(screen.queryByText(/Abgeschlossen/)).toBeNull();
 });
 
 it("sums up in every header what matters in that phase", () => {
