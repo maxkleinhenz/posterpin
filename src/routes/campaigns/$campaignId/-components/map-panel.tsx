@@ -178,8 +178,8 @@ export function MapPanel({
 								<p className="text-sm text-muted-foreground">{description}</p>
 								<Button
 									variant="ghost"
-									size="icon"
-									className="absolute top-2 right-2"
+									size="icon-xl"
+									className="absolute top-1 right-1"
 									aria-label={label + " schließen"}
 									onClick={() => {
 										onOpenChange(false);

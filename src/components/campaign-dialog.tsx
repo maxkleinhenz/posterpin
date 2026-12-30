@@ -324,7 +324,7 @@ export function CampaignDialog({
 									<Button
 										type="button"
 										variant="outline"
-										className="pointer-events-auto h-11 border-0 shadow-md"
+										className="pointer-events-auto border-0 shadow-md"
 										onClick={() => setMovingCenter(!movingCenter)}
 									>
 										{movingCenter ? "Fertig" : "Mittelpunkt ändern"}

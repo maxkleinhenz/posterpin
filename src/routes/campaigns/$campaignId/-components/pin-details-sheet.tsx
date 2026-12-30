@@ -201,8 +201,6 @@ export default function PinDetailsSheet() {
 						>
 							{status === "hung" ? (
 								<Button
-									variant="destructive"
-									className="h-11"
 									disabled={busy}
 									onClick={() =>
 										takeDown.mutate(
@@ -215,7 +213,6 @@ export default function PinDetailsSheet() {
 								</Button>
 							) : (
 								<Button
-									className="h-11"
 									disabled={busy}
 									onClick={() =>
 										hangAgain.mutate(
@@ -232,7 +229,6 @@ export default function PinDetailsSheet() {
 							)}
 							<Button
 								variant="outline"
-								className="h-11"
 								disabled={busy}
 								onClick={() => startReposition(pin._id)}
 							>
@@ -248,7 +244,7 @@ export default function PinDetailsSheet() {
 							{status === "planned" && (
 								<Button
 									variant="outline"
-									className="ml-auto h-11 text-destructive hover:text-destructive"
+									className="ml-auto text-destructive hover:text-destructive"
 									disabled={busy}
 									onClick={() => deletePin(pin)}
 								>

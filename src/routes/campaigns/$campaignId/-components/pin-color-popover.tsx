@@ -12,6 +12,11 @@ import {
 	PopoverTitle,
 	PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 
@@ -40,20 +45,34 @@ export default function PinColorPopover({
 
 	return (
 		<Popover open={open} onOpenChange={setOpen} modal={modal}>
-			<PopoverTrigger asChild>
-				<Button
-					size="icon-xl"
-					className={cn(
-						colors[selectedColor].bg,
-						colors[selectedColor].text,
-						className,
-					)}
-					disabled={disabled}
-					aria-label={`Farbe wählen: ${colors[selectedColor].label}`}
+			<Tooltip>
+				<TooltipTrigger
+					asChild
+					// The popover hands the focus back when it closes, which is no
+					// reason to explain the button. Moving there by keyboard is.
+					onFocus={(e) => {
+						if (!e.currentTarget.matches(":focus-visible")) e.preventDefault();
+					}}
 				>
-					<Palette className="size-5" />
-				</Button>
-			</PopoverTrigger>
+					<PopoverTrigger asChild>
+						<Button
+							size="icon-xl"
+							className={cn(
+								colors[selectedColor].bg,
+								colors[selectedColor].text,
+								className,
+							)}
+							disabled={disabled}
+							aria-label={`Farbe wählen: ${colors[selectedColor].label}`}
+						>
+							<Palette className="size-5" />
+						</Button>
+					</PopoverTrigger>
+				</TooltipTrigger>
+				<TooltipContent className="px-2 py-1 text-xs" side="bottom">
+					Farbe wählen
+				</TooltipContent>
+			</Tooltip>
 			<PopoverContent>
 				<PopoverHeader>
 					<PopoverTitle>Farbwahl</PopoverTitle>

@@ -37,6 +37,7 @@ vi.mock("@/queries/pins", async (importOriginal) => {
 	};
 });
 import { Toaster } from "../src/components/ui/sonner";
+import { TooltipProvider } from "../src/components/ui/tooltip";
 import { pinQueries } from "../src/queries/pins";
 import PinDetailsSheet from "../src/routes/campaigns/$campaignId/-components/pin-details-sheet";
 import { defaultFilter, useAppStore } from "../src/store/app-store";
@@ -83,7 +84,9 @@ afterEach(() => {
 function show() {
 	render(
 		<QueryClientProvider client={client}>
-			<PinDetailsSheet />
+			<TooltipProvider>
+				<PinDetailsSheet />
+			</TooltipProvider>
 			<Toaster />
 		</QueryClientProvider>,
 	);

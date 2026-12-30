@@ -9,7 +9,7 @@ import { useAppStore } from "@/store/app-store";
 import { useSettingsChanged } from "./pin-settings";
 
 const itemClass =
-	"w-full justify-start gap-3 px-3 font-bold h-11 data-highlighted:ring-2 data-highlighted:ring-ring/50";
+	"w-full justify-start gap-3 px-3 font-bold data-highlighted:ring-2 data-highlighted:ring-ring/50";
 
 // On phones, everything that is not needed for hanging and taking down posters.
 export default function MapMoreMenu({

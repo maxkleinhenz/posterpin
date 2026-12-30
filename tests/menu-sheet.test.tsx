@@ -131,7 +131,7 @@ it.each([false, true])(
 				</TooltipProvider>
 			</QueryClientProvider>,
 		);
-		fireEvent.click(screen.getByRole("button", { name: "Menü" }));
+		fireEvent.click(screen.getByRole("button", { name: "Plakate" }));
 		const action = (id: string) =>
 			within(screen.getByTestId(id)).getByRole("button", {
 				name: mixed && id === "b" ? "Jetzt aufhängen" : "Plakat abhängen",
@@ -178,7 +178,7 @@ function renderSheet(settings: boolean) {
 it.each([false, true])(
 	"opens a docked desktop sidebar until explicitly closed (settings=%s)",
 	async (settings) => {
-		const name = settings ? "Einstellungen" : "Menü";
+		const name = settings ? "Einstellungen" : "Plakate";
 		renderSheet(settings);
 		const trigger = screen.getByRole("button", { name });
 		fireEvent.click(trigger);
@@ -224,7 +224,7 @@ it.each([false, true])(
 it.each([false, true])(
 	"switches an open desktop sidebar to a non-modal mobile sheet (settings=%s)",
 	(settings) => {
-		const name = settings ? "Einstellungen" : "Menü";
+		const name = settings ? "Einstellungen" : "Plakate";
 		const view = renderSheet(settings);
 		fireEvent.click(screen.getByRole("button", { name }));
 		viewport.small = true;
@@ -252,7 +252,7 @@ it.each([false, true])(
 			document.querySelector('[data-slot="map-panel-right"]')!
 				.childElementCount,
 		).toBe(0);
-		fireEvent.click(screen.getByRole("button", { name: "Close" }));
+		fireEvent.click(screen.getByRole("button", { name: "Schließen" }));
 		expect(screen.queryByRole("dialog")).toBeNull();
 	},
 );
@@ -268,7 +268,7 @@ it("opens and closes both sidebars independently", async () => {
 			</TooltipProvider>
 		</QueryClientProvider>,
 	);
-	fireEvent.click(screen.getByRole("button", { name: "Menü" }));
+	fireEvent.click(screen.getByRole("button", { name: "Plakate" }));
 	fireEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
 	expect(screen.getAllByRole("complementary")).toHaveLength(2);
 	fireEvent.click(
@@ -279,7 +279,7 @@ it("opens and closes both sidebars independently", async () => {
 			screen.queryByRole("complementary", { name: "Einstellungen" }),
 		).toBeNull(),
 	);
-	expect(screen.getByRole("complementary", { name: "Menü" })).toBeTruthy();
+	expect(screen.getByRole("complementary", { name: "Plakate" })).toBeTruthy();
 });
 
 it("holds the map viewport still while a sidebar slides", async () => {
@@ -304,7 +304,7 @@ it("holds the map viewport still while a sidebar slides", async () => {
 		{ value: 1000, configurable: true },
 	);
 
-	fireEvent.click(screen.getByRole("button", { name: "Menü" }));
+	fireEvent.click(screen.getByRole("button", { name: "Plakate" }));
 	// A fixed box keeps MapLibre from reallocating its canvas on every frame.
 	expect(viewport.style.width).toBe("1000px");
 	expect(viewport.style.right).toBe("0px");
@@ -328,7 +328,7 @@ it.each([false, true])(
 		};
 		client.setQueryData(pinQueries.list(campaign._id).queryKey, [pin]);
 		renderSheet(false);
-		fireEvent.click(screen.getByRole("button", { name: "Menü" }));
+		fireEvent.click(screen.getByRole("button", { name: "Plakate" }));
 		fireEvent.click(screen.getByRole("button", { name: /^Aufgehängt / }));
 		// Shows the poster above the details panel, which covers the bottom.
 		expect(map.flyTo).toHaveBeenCalledExactlyOnceWith({
@@ -343,8 +343,12 @@ it.each([false, true])(
 		if (mobile) {
 			expect(screen.queryByRole("dialog")).toBeNull();
 		} else {
-			expect(screen.getByRole("complementary", { name: "Menü" })).toBeTruthy();
-			fireEvent.click(screen.getByRole("button", { name: "Menü schließen" }));
+			expect(
+				screen.getByRole("complementary", { name: "Plakate" }),
+			).toBeTruthy();
+			fireEvent.click(
+				screen.getByRole("button", { name: "Plakate schließen" }),
+			);
 			expect(useAppStore.getState().mode.mode).toBe("focused-pin");
 		}
 	},
@@ -367,7 +371,7 @@ it("lists the posters that still hang first, grouped by status", () => {
 		pin("hung", { hangAt: 1, tookDownAt: null }),
 	]);
 	renderSheet(false);
-	fireEvent.click(screen.getByRole("button", { name: "Menü" }));
+	fireEvent.click(screen.getByRole("button", { name: "Plakate" }));
 	expect(
 		screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
 	).toEqual(["1 hängt", "1 geplant", "2 abgehängt"]);
@@ -388,4 +392,33 @@ it("lists the posters that still hang first, grouped by status", () => {
 	const takeDown = screen.getByRole("button", { name: "Plakat abhängen" });
 	fireEvent.click(takeDown, { detail: 2 });
 	expect(requests).toHaveLength(0);
+});
+
+it("counts all posters and says when the settings hide some", () => {
+	const pin = (id: string, color: string): Pin => ({
+		_id: id as Id<"pins">,
+		_creationTime: 1,
+		campaignId: campaign._id,
+		latitude: 51,
+		longitude: 13,
+		color,
+		hangAt: 1,
+		tookDownAt: null,
+	});
+	client.setQueryData(pinQueries.list(campaign._id).queryKey, [
+		pin("a", "yellow"),
+		pin("b", "blue"),
+	]);
+	renderSheet(false);
+	fireEvent.click(screen.getByRole("button", { name: "Plakate" }));
+	expect(screen.getByText("2 Plakate")).toBeTruthy();
+	act(() =>
+		useAppStore.setState({
+			pinFilter: {
+				...defaultFilter,
+				colors: { ...defaultFilter.colors, blue: false },
+			},
+		}),
+	);
+	expect(screen.getByText("1 von 2 Plakaten sichtbar")).toBeTruthy();
 });

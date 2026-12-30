@@ -60,7 +60,7 @@ export default function PinControl({
 					/>
 					<Button
 						variant="secondary"
-						className="h-11 grow px-4"
+						className="grow"
 						onClick={() => setMode({ mode: "none" })}
 					>
 						Beenden
@@ -142,11 +142,7 @@ function LocationStatus({
 						: "Standort nicht verfügbar"}
 			</output>
 			{canRetry && (
-				<Button
-					variant="secondary"
-					className="h-11 px-4"
-					onClick={refreshLocation}
-				>
+				<Button variant="secondary" onClick={refreshLocation}>
 					Erneut versuchen
 				</Button>
 			)}

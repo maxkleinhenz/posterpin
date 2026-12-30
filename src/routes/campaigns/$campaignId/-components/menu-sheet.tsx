@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMediaQuery } from "@uidotdev/usehooks";
 import type { Campaign, Pin } from "convex/schema";
-import { Menu } from "lucide-react";
+import { List } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMap } from "react-map-gl/maplibre";
 import { useShallow } from "zustand/react/shallow";
@@ -79,6 +79,16 @@ function toRows(pins: Pin[]): Row[] {
 	});
 }
 
+// Says so when the settings hide some of the posters.
+function describeCount(visible: number, total: number | undefined) {
+	if (total == null) return "Lade Plakate …";
+	if (total === 0) return "Noch keine Plakate";
+	const format = (count: number) => count.toLocaleString("de-DE");
+	return visible === total
+		? `${format(total)} ${total === 1 ? "Plakat" : "Plakate"}`
+		: `${format(visible)} von ${format(total)} ${total === 1 ? "Plakat" : "Plakaten"} sichtbar`;
+}
+
 export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 	const maps = useMap();
 	const map = maps.current ?? maps.default;
@@ -134,8 +144,8 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 				setOpen(nextOpen);
 			}}
 			title={campaign.name}
-			description={<>Insgesamt {pins.length} Plakate</>}
-			label="Menü"
+			description={describeCount(pins.length, list.data?.length)}
+			label="Plakate"
 			mobileClassName="rounded-t-md w-full h-[70dvh]"
 			trigger={
 				<Button
@@ -145,8 +155,8 @@ export default function MenuSheet({ campaign }: { campaign: Campaign }) {
 						if (!open) setMode({ mode: "menu" });
 					}}
 				>
-					<Menu className="size-5" />
-					<span className="sr-only">Menü</span>
+					<List className="size-5" />
+					<span className="sr-only">Plakate</span>
 				</Button>
 			}
 		>

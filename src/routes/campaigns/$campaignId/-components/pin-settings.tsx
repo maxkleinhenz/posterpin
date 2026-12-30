@@ -99,8 +99,8 @@ export default function PinSettingsPopup({
 			}
 			openedBy={openedBy}
 		>
-			<ItemGroup className="rounded-md overflow-auto px-2">
-				<Item className="hover:bg-muted/50">
+			<ItemGroup className="overflow-auto">
+				<Item className="border-0">
 					<ItemContent className="grid gap-2">
 						<div>
 							<ItemTitle>Plakate anzeigen</ItemTitle>
@@ -147,7 +147,7 @@ export default function PinSettingsPopup({
 						</div>
 					</ItemContent>
 				</Item>
-				<Item className="hover:bg-muted/50">
+				<Item className="border-0">
 					<ItemContent className="grid gap-2">
 						<div>
 							<ItemTitle>Karte</ItemTitle>
@@ -222,7 +222,7 @@ export default function PinSettingsPopup({
 						</div>
 					</ItemContent>
 				</Item>
-				<Item>
+				<Item className="border-0">
 					<ItemContent className="flex gap-2 items-start">
 						<Button
 							variant="outline"

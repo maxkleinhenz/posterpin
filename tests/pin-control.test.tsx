@@ -10,6 +10,7 @@ vi.mock("@/queries/pins", () => ({
 	useAddPinMutation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+import { TooltipProvider } from "../src/components/ui/tooltip";
 import type { UseGeolocationResult } from "../src/lib/use-geolocation";
 import PinControl from "../src/routes/campaigns/$campaignId/-components/pin-control";
 import { useAppStore } from "../src/store/app-store";
@@ -45,6 +46,7 @@ function show(location: Partial<UseGeolocationResult>) {
 				} as UseGeolocationResult
 			}
 		/>,
+		{ wrapper: TooltipProvider },
 	);
 	return refreshLocation;
 }

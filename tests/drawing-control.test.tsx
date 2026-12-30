@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@uidotdev/usehooks", () => ({ useMediaQuery: () => false }));
 
+import { TooltipProvider } from "../src/components/ui/tooltip";
 import DrawingControl from "../src/routes/campaigns/$campaignId/-components/drawing-control";
 import { useAppStore } from "../src/store/app-store";
 
@@ -20,7 +21,7 @@ const isPressed = (name: string) =>
 
 it("switches tools and keeps the shape when picking a width", () => {
 	useAppStore.setState({ mode: { mode: "drawing", tool: "pen" } });
-	render(<Control />);
+	render(<Control />, { wrapper: TooltipProvider });
 	for (const name of ["Kreis", "Fläche"]) {
 		press(name);
 		press("Strichstärke: Dünn");
