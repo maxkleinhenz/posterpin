@@ -158,7 +158,7 @@ export default function MapControls({
 		<div className="absolute bottom-10 right-2 grid gap-2 pointer-events-none *:pointer-events-auto">
 			<div
 				className={cn(
-					"grid bg-background p-1 shadow-md transition-all transition-discrete duration-400 paper-buttons",
+					"grid bg-background p-1 shadow-md transition-[opacity,visibility] duration-400 paper-buttons",
 					{
 						// Hidden for taps as well, so they reach the map.
 						"invisible opacity-0 delay-500": bearing === 0,
