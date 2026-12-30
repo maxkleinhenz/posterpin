@@ -22,6 +22,7 @@ import MapLibre, {
 import { useShallow } from "zustand/react/shallow";
 
 import { getPrimaryStyle } from "@/colors";
+import { Pending } from "@/components/Pending";
 import { Button } from "@/components/ui/button";
 import {
 	Tooltip,
@@ -80,6 +81,10 @@ const CLICK_TOLERANCE_PX = 8;
 
 export const Route = createFileRoute("/campaigns/$campaignId/")({
 	component: RouteComponent,
+	// Without it, a tap on a campaign seems to do nothing on a slow connection.
+	pendingComponent: Pending,
+	pendingMs: 200,
+	pendingMinMs: 300,
 	loader: async ({ params, context: { queryClient } }) => {
 		const campaign = await queryClient.ensureQueryData(
 			campaignsQueries.getById(params.campaignId),

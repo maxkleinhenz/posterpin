@@ -195,7 +195,7 @@ function CampaignSheet({
 				linkedArea,
 				// Shares its two rows with the cards next to it, so that period and
 				// progress line up no matter how much the others have to show.
-				"row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid",
+				"pressable row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid",
 				isRunning
 					? ["bg-(--poster) p-6 md:p-8", color.text]
 					: "border-4 border-(--poster) bg-(--poster)/18 p-5",
@@ -327,7 +327,7 @@ function EndedCampaign({ campaign }: { campaign: Campaign }) {
 		<li
 			className={cn(
 				linkedArea,
-				"grid items-center gap-x-6 gap-y-1 py-4 pr-8 md:grid-cols-[1fr_auto_10rem]",
+				"grid items-center gap-x-6 gap-y-1 active:bg-muted py-4 pr-8 md:grid-cols-[1fr_auto_10rem]",
 			)}
 		>
 			<div className="flex min-w-0 items-center gap-3">

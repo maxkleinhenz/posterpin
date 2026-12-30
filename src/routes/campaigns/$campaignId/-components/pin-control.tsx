@@ -1,13 +1,16 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { Id } from "convex/_generated/dataModel";
-import { LocateOff } from "lucide-react";
+import { Locate, LocateOff } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
 import { colors } from "@/colors";
 import { Button } from "@/components/ui/button";
 import { AddPin } from "@/icons";
-import { type GeolocationState, hasFreshLocation } from "@/lib/use-geolocation";
+import {
+	hasFreshLocation,
+	type UseGeolocationResult,
+} from "@/lib/use-geolocation";
 import { cn } from "@/lib/utils";
 import { useAddPinMutation } from "@/queries/pins";
 import { useAppStore } from "@/store/app-store";
@@ -21,7 +24,7 @@ export default function PinControl({
 	geolocation,
 }: {
 	canSetPins?: boolean;
-	geolocation: GeolocationState;
+	geolocation: UseGeolocationResult;
 }) {
 	const { campaignId } = useParams({ from: "/campaigns/$campaignId/" });
 	const addPin = useAddPinMutation();
@@ -41,7 +44,7 @@ export default function PinControl({
 
 	if (mode.mode === "planning") {
 		return (
-			<MapDock className="flex items-center gap-2 bg-background p-1 shadow-md paper-buttons max-sm:flex-col max-sm:items-stretch sm:pl-4">
+			<MapDock className="flex items-center gap-2 bg-background p-1 shadow-md max-sm:flex-col max-sm:items-stretch sm:pl-4">
 				<output className="text-sm text-balance text-muted-foreground max-sm:px-3 max-sm:pt-2">
 					{!canPlan
 						? "Bitte geplante Plakate und eine Farbe in den Einstellungen einblenden."
@@ -49,26 +52,26 @@ export default function PinControl({
 							? "Plakat wird gespeichert…"
 							: "Klicke oder tippe auf die Karte, um ein Plakat zu planen."}
 				</output>
-				<Button
-					variant="secondary"
-					className="h-11 px-4"
-					onClick={() => setMode({ mode: "none" })}
-				>
-					Beenden
-				</Button>
+				<div className="flex gap-1 paper-buttons">
+					<PinColorPopover
+						modal
+						selectedColor={pinColor}
+						onSelectColor={setPinColor}
+					/>
+					<Button
+						variant="secondary"
+						className="h-11 grow px-4"
+						onClick={() => setMode({ mode: "none" })}
+					>
+						Beenden
+					</Button>
+				</div>
 			</MapDock>
 		);
 	}
 
 	if (!canSetPins || !hasFreshLocation(geolocation))
-		return (
-			<MapDock centered className="bg-background shadow-md">
-				<output className="flex items-center gap-2 px-4 py-3 text-sm">
-					<LocateOff className="size-5 text-muted-foreground" /> Standort nicht
-					verfügbar
-				</output>
-			</MapDock>
-		);
+		return <LocationStatus geolocation={geolocation} />;
 
 	if (!pinFilter.colors[pinColor])
 		return (
@@ -113,6 +116,40 @@ export default function PinControl({
 				className="size-13 border-l border-current/20 [&_svg]:size-6"
 				disabled={addPin.isPending}
 			/>
+		</MapDock>
+	);
+}
+
+// Takes the place of "Plakat hängen" as long as there is no position for it.
+function LocationStatus({
+	geolocation: { supported, loading, error, refreshLocation },
+}: {
+	geolocation: UseGeolocationResult;
+}) {
+	const canRetry = supported && !loading;
+	const Icon = loading ? Locate : LocateOff;
+	return (
+		<MapDock
+			centered
+			className="flex items-center bg-background p-1 shadow-md paper-buttons max-sm:flex-col max-sm:items-stretch"
+		>
+			<output className="flex items-center gap-2 px-3 py-2 text-sm">
+				<Icon className="size-5 shrink-0 text-muted-foreground" />
+				{loading
+					? "Standort wird ermittelt…"
+					: error?.code === 1
+						? "Bitte erlaube den Standortzugriff."
+						: "Standort nicht verfügbar"}
+			</output>
+			{canRetry && (
+				<Button
+					variant="secondary"
+					className="h-11 px-4"
+					onClick={refreshLocation}
+				>
+					Erneut versuchen
+				</Button>
+			)}
 		</MapDock>
 	);
 }

@@ -5,7 +5,12 @@ import type { InsertCampaign } from "convex/schema";
 import { CalendarIcon, Check, CircleX } from "lucide-react";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { type ReactNode, useId, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import {
+	Controller,
+	type ControllerFieldState,
+	useForm,
+	useWatch,
+} from "react-hook-form";
 import MapLibre, { Marker } from "react-map-gl/maplibre";
 import { z } from "zod";
 
@@ -114,10 +119,9 @@ export function CampaignDialog({
 }) {
 	const mapStyle = useMapSettings((state) => state.mapStyle);
 	const [dialogOpen, setDialogOpen] = useState(false);
+	const [movingCenter, setMovingCenter] = useState(false);
 	const nameInputId = useId();
 	const descriptionInputId = useId();
-	const startDateInputId = useId();
-	const endDateInputId = useId();
 	const mapId = useId();
 
 	const form = useForm<FormValues, undefined, SubmitValues>({
@@ -174,7 +178,10 @@ export function CampaignDialog({
 			open={dialogOpen}
 			onOpenChange={(open) => {
 				// Resetting on close would show in the dialog while it fades out.
-				if (open) form.reset(toFormValues(campaign));
+				if (open) {
+					form.reset(toFormValues(campaign));
+					setMovingCenter(false);
+				}
 				setDialogOpen(open);
 			}}
 		>
@@ -182,7 +189,7 @@ export function CampaignDialog({
 			<DialogContent
 				// Previews the box the campaign gets on the dashboard. While fading
 				// out the form is still filled, so it must not be submitted again.
-				className="border-6 sm:border-8 transition-[border-color] data-[state=closed]:pointer-events-none motion-reduce:transition-none sm:max-w-2xl"
+				className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] border-6 sm:border-8 transition-[border-color] data-[state=closed]:pointer-events-none motion-reduce:transition-none sm:max-w-2xl"
 				style={{ borderColor: colors[watchedColor].rgb }}
 			>
 				<DialogHeader>
@@ -191,10 +198,12 @@ export function CampaignDialog({
 				</DialogHeader>
 
 				<form
-					className="grid gap-4 max-h-[65dvh] overflow-y-auto px-1 sm:max-h-[70dvh]"
+					className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-4"
 					onSubmit={form.handleSubmit(onSubmit)}
 				>
-					<FieldGroup>
+					{/* Only the fields scroll, so that saving is always in view. The
+					    padding leaves room for their focus rings. */}
+					<FieldGroup className="-mx-1 w-auto overflow-y-auto p-1">
 						<Controller
 							name="name"
 							control={form.control}
@@ -244,169 +253,83 @@ export function CampaignDialog({
 							<Controller
 								name="startAt"
 								control={form.control}
-								render={({ field, fieldState }) => {
-									const selectedDate =
-										field.value instanceof Date ? field.value : undefined;
-
-									return (
-										<Field data-invalid={fieldState.invalid}>
-											<FieldLabel htmlFor={startDateInputId}>
-												Startdatum (optional)
-											</FieldLabel>
-											<Popover>
-												<div className="flex gap-1">
-													<PopoverTrigger asChild className="flex-1">
-														<Button
-															id={startDateInputId}
-															variant="outline"
-															className={cn(
-																"w-full justify-between font-normal",
-																!selectedDate && "text-muted-foreground",
-															)}
-														>
-															{selectedDate
-																? dateFormatter.format(selectedDate)
-																: "Datum wählen"}
-															<CalendarIcon className="size-4 opacity-50" />
-														</Button>
-													</PopoverTrigger>
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																variant="ghost"
-																disabled={!selectedDate}
-																type="button"
-																aria-label="Datum entfernen"
-																onClick={() => field.onChange(undefined)}
-															>
-																<CircleX className="size-4 opacity-50" />
-															</Button>
-														</TooltipTrigger>
-														<TooltipContent
-															className="px-2 py-1 text-xs"
-															side="bottom"
-														>
-															Datum entfernen
-														</TooltipContent>
-													</Tooltip>
-												</div>
-												<PopoverContent className="w-auto p-0" align="start">
-													<Calendar
-														mode="single"
-														selected={selectedDate}
-														onSelect={(date) => field.onChange(date)}
-													/>
-												</PopoverContent>
-											</Popover>
-											{fieldState.invalid && (
-												<FieldError errors={[fieldState.error]} />
-											)}
-										</Field>
-									);
-								}}
+								render={({ field, fieldState }) => (
+									<DateField
+										label="Startdatum (optional)"
+										value={field.value}
+										onChange={field.onChange}
+										fieldState={fieldState}
+									/>
+								)}
 							/>
-
 							<Controller
 								name="endAt"
 								control={form.control}
-								render={({ field, fieldState }) => {
-									const selectedDate =
-										field.value instanceof Date ? field.value : undefined;
-
-									return (
-										<Field data-invalid={fieldState.invalid}>
-											<FieldLabel htmlFor={endDateInputId}>
-												Enddatum (optional)
-											</FieldLabel>
-											<Popover>
-												<div className="flex gap-1">
-													<PopoverTrigger asChild className="flex-1">
-														<Button
-															id={endDateInputId}
-															variant="outline"
-															className={cn(
-																"w-full justify-between font-normal",
-																!selectedDate && "text-muted-foreground",
-															)}
-														>
-															{selectedDate
-																? dateFormatter.format(selectedDate)
-																: "Datum wählen"}
-															<CalendarIcon className="size-4 opacity-50" />
-														</Button>
-													</PopoverTrigger>
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																variant="ghost"
-																disabled={!selectedDate}
-																type="button"
-																aria-label="Datum entfernen"
-																onClick={() => field.onChange(undefined)}
-															>
-																<CircleX className="size-4 opacity-50" />
-															</Button>
-														</TooltipTrigger>
-														<TooltipContent
-															className="px-2 py-1 text-xs"
-															side="bottom"
-														>
-															Datum entfernen
-														</TooltipContent>
-													</Tooltip>
-												</div>
-												<PopoverContent className="w-auto p-0" align="start">
-													<Calendar
-														mode="single"
-														selected={selectedDate}
-														onSelect={(date) => field.onChange(date)}
-													/>
-												</PopoverContent>
-											</Popover>
-											{fieldState.invalid && (
-												<FieldError errors={[fieldState.error]} />
-											)}
-										</Field>
-									);
-								}}
+								render={({ field, fieldState }) => (
+									<DateField
+										label="Enddatum (optional)"
+										value={field.value}
+										onChange={field.onChange}
+										fieldState={fieldState}
+									/>
+								)}
 							/>
 						</div>
 
 						<div className="grid gap-2">
 							<p className="text-sm font-medium">Standardmittelpunkt</p>
 							<div className="relative h-64 w-full overflow-hidden rounded-md border">
-								<ClientOnly>
-									<MapLibre
-										// Without an id, the campaign page would take it for its
-										// own map.
-										id={mapId}
-										workerUrl={maplibreWorkerUrl}
-										initialViewState={{
-											longitude: watchedLongitude,
-											latitude: watchedLatitude,
-											zoom: 13,
-										}}
-										dragRotate={false}
-										pitchWithRotate={false}
-										keyboard={true}
-										style={{ width: "100%", height: "100%" }}
-										mapStyle={getMapStyleUrl(mapStyle, env.VITE_MAPTILER_KEY)}
-										onMove={(event) =>
-											throttleMapMove(
-												event.viewState.longitude,
-												event.viewState.latitude,
-											)
-										}
-									>
-										<Marker
-											longitude={watchedLongitude}
-											latitude={watchedLatitude}
-											anchor="bottom"
+								{/* Otherwise scrolling past the map would move the center. */}
+								<div inert={!movingCenter} className="absolute inset-0">
+									<ClientOnly>
+										<MapLibre
+											// Without an id, the campaign page would take it for its
+											// own map.
+											id={mapId}
+											workerUrl={maplibreWorkerUrl}
+											initialViewState={{
+												longitude: watchedLongitude,
+												latitude: watchedLatitude,
+												zoom: 13,
+											}}
+											dragRotate={false}
+											pitchWithRotate={false}
+											keyboard={true}
+											style={{ width: "100%", height: "100%" }}
+											mapStyle={getMapStyleUrl(mapStyle, env.VITE_MAPTILER_KEY)}
+											onMove={(event) =>
+												throttleMapMove(
+													event.viewState.longitude,
+													event.viewState.latitude,
+												)
+											}
 										>
-											<div className="size-4 rounded-full border-2 border-white bg-blue-600" />
-										</Marker>
-									</MapLibre>
-								</ClientOnly>
+											<Marker
+												longitude={watchedLongitude}
+												latitude={watchedLatitude}
+												anchor="bottom"
+											>
+												<div className="size-4 rounded-full border-2 border-white bg-blue-600" />
+											</Marker>
+										</MapLibre>
+									</ClientOnly>
+								</div>
+								{/* On the map, so that nothing moves when it is unlocked. */}
+								<div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-end gap-2">
+									{movingCenter && (
+										<p className="mr-auto bg-background px-3 py-2 text-xs shadow-md">
+											Bewege die Karte, bis der Punkt richtig liegt.
+										</p>
+									)}
+									<Button
+										type="button"
+										variant="outline"
+										className="pointer-events-auto h-11 border-0 shadow-md"
+										onClick={() => setMovingCenter(!movingCenter)}
+									>
+										{movingCenter ? "Fertig" : "Mittelpunkt ändern"}
+									</Button>
+								</div>
 								<div className="absolute bottom-0 left-0 bg-background p-2">
 									<p className="text-muted-foreground text-xs">
 										{watchedLatitude.toFixed(6)}, {watchedLongitude.toFixed(6)}
@@ -434,6 +357,78 @@ export function CampaignDialog({
 				</form>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+function DateField({
+	label,
+	value,
+	onChange,
+	fieldState,
+}: {
+	label: string;
+	value: unknown;
+	onChange: (date: Date | undefined) => void;
+	fieldState: ControllerFieldState;
+}) {
+	const id = useId();
+	const [open, setOpen] = useState(false);
+	const selectedDate = value instanceof Date ? value : undefined;
+
+	return (
+		<Field data-invalid={fieldState.invalid}>
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+			<Popover open={open} onOpenChange={setOpen}>
+				<div className="flex gap-1">
+					<PopoverTrigger asChild className="flex-1">
+						<Button
+							id={id}
+							variant="outline"
+							className={cn(
+								"w-full justify-between font-normal",
+								!selectedDate && "text-muted-foreground",
+							)}
+						>
+							{selectedDate
+								? dateFormatter.format(selectedDate)
+								: "Datum wählen"}
+							<CalendarIcon className="size-4 opacity-50" />
+						</Button>
+					</PopoverTrigger>
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								variant="ghost"
+								disabled={!selectedDate}
+								type="button"
+								aria-label="Datum entfernen"
+								onClick={() => onChange(undefined)}
+							>
+								<CircleX className="size-4 opacity-50" />
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent className="px-2 py-1 text-xs" side="bottom">
+							Datum entfernen
+						</TooltipContent>
+					</Tooltip>
+				</div>
+				<PopoverContent className="w-auto p-0" align="start">
+					<Calendar
+						mode="single"
+						// Picking the same day again confirms it. Removing it has a button
+						// of its own.
+						required
+						selected={selectedDate}
+						defaultMonth={selectedDate}
+						onSelect={(date) => {
+							onChange(date);
+							setOpen(false);
+						}}
+					/>
+				</PopoverContent>
+			</Popover>
+			{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+		</Field>
 	);
 }
 

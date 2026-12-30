@@ -50,14 +50,17 @@ vi.mock("@/components/ui/scroll-area", () => ({
 		items,
 		renderItem,
 	}: {
-		items: Pin[];
-		renderItem: (pin: Pin) => ReactNode;
+		items: { status: string; pin?: Pin }[];
+		renderItem: (item: { status: string; pin?: Pin }) => ReactNode;
 	}) =>
-		items.map((pin) => (
-			<div key={pin._id} data-testid={pin._id}>
-				{renderItem(pin)}
-			</div>
-		)),
+		items.map((item) => {
+			const id = item.pin?._id ?? item.status;
+			return (
+				<div key={id} data-testid={id}>
+					{renderItem(item)}
+				</div>
+			);
+		}),
 }));
 
 import { TooltipProvider } from "../src/components/ui/tooltip";
@@ -326,15 +329,7 @@ it.each([false, true])(
 		client.setQueryData(pinQueries.list(campaign._id).queryKey, [pin]);
 		renderSheet(false);
 		fireEvent.click(screen.getByRole("button", { name: "Menü" }));
-		fireEvent.click(screen.getByRole("button", { name: "Zentriere Plakat" }));
-		expect(map.flyTo).toHaveBeenCalledWith({
-			center: { lat: 51, lng: 13 },
-			zoom: 18,
-			padding: { top: 0, bottom: mobile ? 520 : 0, left: 0, right: 0 },
-		});
-		map.flyTo.mockClear();
-		expect(screen.getByText(/^Aufgehängt am /)).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Plakatdetails" }));
+		fireEvent.click(screen.getByRole("button", { name: /^Aufgehängt / }));
 		// Shows the poster above the details panel, which covers the bottom.
 		expect(map.flyTo).toHaveBeenCalledExactlyOnceWith({
 			center: { lat: 51, lng: 13 },
@@ -354,3 +349,43 @@ it.each([false, true])(
 		}
 	},
 );
+
+it("lists the posters that still hang first, grouped by status", () => {
+	const pin = (id: string, times: Pick<Pin, "hangAt" | "tookDownAt">): Pin => ({
+		_id: id as Id<"pins">,
+		_creationTime: 1,
+		campaignId: campaign._id,
+		latitude: 51,
+		longitude: 13,
+		color: "yellow",
+		...times,
+	});
+	client.setQueryData(pinQueries.list(campaign._id).queryKey, [
+		pin("down-1", { hangAt: 1, tookDownAt: 2 }),
+		pin("planned", { hangAt: null, tookDownAt: null }),
+		pin("down-2", { hangAt: 1, tookDownAt: 2 }),
+		pin("hung", { hangAt: 1, tookDownAt: null }),
+	]);
+	renderSheet(false);
+	fireEvent.click(screen.getByRole("button", { name: "Menü" }));
+	expect(
+		screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+	).toEqual(["1 hängt", "1 geplant", "2 abgehängt"]);
+	expect(
+		[...document.querySelectorAll<HTMLElement>("[data-testid]")].map(
+			(row) => row.dataset.testid,
+		),
+	).toEqual([
+		"hung",
+		"hung",
+		"planned",
+		"planned",
+		"tookDown",
+		"down-1",
+		"down-2",
+	]);
+	// The row below moves up right away, so a double click must not hit it too.
+	const takeDown = screen.getByRole("button", { name: "Plakat abhängen" });
+	fireEvent.click(takeDown, { detail: 2 });
+	expect(requests).toHaveLength(0);
+});

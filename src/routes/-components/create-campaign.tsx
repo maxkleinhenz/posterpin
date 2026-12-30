@@ -27,7 +27,7 @@ export default function CreateCampaign() {
 				</DialogTrigger>
 			}
 			title="Neue Kampagne"
-			description="Lege eine neue Kampagne an. Bewege die Karte, um den Standardmittelpunkt zu setzen."
+			description="Lege eine neue Kampagne an und wähle ihren Mittelpunkt auf der Karte."
 			campaign={emptyCampaign}
 			onSave={addCampaignMutation.mutateAsync}
 			saveLabel={

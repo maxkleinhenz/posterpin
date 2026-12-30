@@ -52,9 +52,8 @@ it("clears a selected date without submitting the campaign", async () => {
 		screen.getByRole("button", { name: "Startdatum (optional)" }),
 	);
 	fireEvent.click(screen.getByRole("button", { name: "Testdatum wählen" }));
-	fireEvent.keyDown(screen.getByRole("button", { name: "Testdatum wählen" }), {
-		key: "Escape",
-	});
+	// Picking a day is all there is to do in the calendar.
+	expect(screen.queryByRole("button", { name: "Testdatum wählen" })).toBeNull();
 	const clear = screen
 		.getAllByRole("button", { name: "Datum entfernen" })
 		.find((button) => !(button as HTMLButtonElement).disabled);

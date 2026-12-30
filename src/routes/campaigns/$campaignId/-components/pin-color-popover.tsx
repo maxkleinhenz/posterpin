@@ -1,4 +1,5 @@
 import { Check, Palette, X } from "lucide-react";
+import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { colors, type PinColor } from "@/colors";
@@ -20,13 +21,17 @@ export default function PinColorPopover({
 	description = "Wähle eine Farbe für dein Plakat aus.",
 	className,
 	disabled,
+	modal,
 }: {
 	selectedColor: PinColor;
 	onSelectColor: (color: PinColor) => void;
 	description?: string;
 	className?: string;
 	disabled?: boolean;
+	// Keeps the tap that closes the popover from reaching the map.
+	modal?: boolean;
 }) {
+	const [open, setOpen] = useState(false);
 	const { pinFilter } = useAppStore(
 		useShallow((state) => ({
 			pinFilter: state.pinFilter,
@@ -34,7 +39,7 @@ export default function PinColorPopover({
 	);
 
 	return (
-		<Popover>
+		<Popover open={open} onOpenChange={setOpen} modal={modal}>
 			<PopoverTrigger asChild>
 				<Button
 					size="icon-xl"
@@ -60,7 +65,10 @@ export default function PinColorPopover({
 							key={color}
 							color={color as PinColor}
 							selected={color === selectedColor}
-							onSelectColor={onSelectColor}
+							onSelectColor={(color) => {
+								onSelectColor(color);
+								setOpen(false);
+							}}
 							disabled={!value}
 						/>
 					))}

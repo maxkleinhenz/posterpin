@@ -36,7 +36,7 @@ export default function EditCampaign({ campaign }: { campaign: Campaign }) {
 				</Tooltip>
 			}
 			title="Kampagne bearbeiten"
-			description="Ändere die Angaben der Kampagne. Bewege die Karte, um den Standardmittelpunkt zu setzen."
+			description="Ändere die Angaben der Kampagne."
 			campaign={campaign}
 			onSave={(data) =>
 				updateCampaignMutation.mutateAsync({ id: campaign._id, ...data })

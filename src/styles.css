@@ -163,6 +163,21 @@ code {
 	}
 }
 
+/* Answers a press on something large that opens a page. */
+@utility pressable {
+	transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+	&:active {
+		transform: scale(0.98);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+		&:active {
+			transform: none;
+			opacity: 0.85;
+		}
+	}
+}
+
 /* Moving the map while the pen or eraser is active, see track-map-gesture.ts. */
 .maplibregl-canvas-container[data-pan="ready"] .maplibregl-canvas {
 	cursor: grab !important;

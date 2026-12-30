@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DayPicker } from "react-day-picker";
+import { de } from "react-day-picker/locale/de";
 import { cn } from "src/lib/utils";
 
 import { buttonVariants } from "./button";
@@ -22,6 +23,7 @@ function Calendar({
 
 	return (
 		<DayPicker
+			locale={de}
 			showOutsideDays={showOutsideDays}
 			className={cn("p-3", className)}
 			captionLayout="dropdown"

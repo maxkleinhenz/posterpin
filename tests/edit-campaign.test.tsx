@@ -157,3 +157,36 @@ it("does not register its map as the default one of the campaign page", () => {
 	expect(map.props.id).toBeTruthy();
 	expect(map.props.id).not.toBe("default");
 });
+
+it("only lets the map move after asking for it", () => {
+	render(tree(campaign));
+	open();
+	const isLocked = () => document.querySelector("[inert]") !== null;
+	expect(isLocked()).toBe(true);
+	fireEvent.click(screen.getByRole("button", { name: "Mittelpunkt ändern" }));
+	expect(isLocked()).toBe(false);
+	fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
+	expect(isLocked()).toBe(true);
+	fireEvent.click(screen.getByRole("button", { name: "Mittelpunkt ändern" }));
+	fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+	open();
+	expect(isLocked()).toBe(true);
+});
+
+it("opens a German calendar on the selected month and keeps a day picked again", () => {
+	render(tree(campaign));
+	open();
+	fireEvent.click(screen.getByLabelText("Startdatum (optional)"));
+	const month = screen.getByLabelText<HTMLSelectElement>("Monat auswählen");
+	expect(month.selectedOptions[0].textContent).toBe("September");
+	expect(
+		screen.getAllByRole("columnheader", { hidden: true })[0].textContent,
+	).toBe("Mo");
+	fireEvent.click(
+		screen.getByRole("button", { name: /1\. September 2026.*ausgewählt/ }),
+	);
+	expect(screen.queryByLabelText("Monat auswählen")).toBeNull();
+	expect(screen.getByLabelText("Startdatum (optional)").textContent).not.toBe(
+		"Datum wählen",
+	);
+});
