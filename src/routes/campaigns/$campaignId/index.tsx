@@ -283,7 +283,9 @@ function MapComponent({ campaign }: { campaign: Campaign }) {
 				>
 					<MapControls geolocation={geolocation} />
 					<PinControl canSetPins={hasLocation} geolocation={geolocation} />
-					<div className="absolute top-4 left-4 flex max-w-[calc(100%-2rem)] items-center bg-primary p-1 pr-4 text-primary-foreground shadow-md focus-inside [&>button]:hover:bg-primary-foreground/10 [&>button]:hover:text-primary-foreground">
+					{/* The same gap to the edges as the map controls. On phones it is as wide
+					    as the screen, and 768px is still a phone, like for them. */}
+					<div className="absolute top-2 left-2 flex max-w-[calc(100%-1rem)] items-center max-[769px]:right-2 bg-primary p-1 pr-4 text-primary-foreground shadow-md focus-inside [&>button]:hover:bg-primary-foreground/10 [&>button]:hover:text-primary-foreground">
 						<Tooltip>
 							<TooltipTrigger asChild>
 								<Button

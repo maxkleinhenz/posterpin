@@ -65,6 +65,16 @@ it("keeps only zoom, location and the menu on the map", () => {
 		expect(screen.queryByRole("button", { name })).toBeNull();
 });
 
+it("lists the settings first, like the toolbar on larger screens", async () => {
+	await openMenu();
+	const items = [...screen.getByRole("menu").children];
+	expect(items.map((item) => item.textContent?.trim())).toEqual([
+		"Einstellungen",
+		"Planen",
+		"Zeichnen",
+	]);
+});
+
 it.each([
 	["Planen", "planning"],
 	["Zeichnen", "drawing"],

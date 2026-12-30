@@ -56,6 +56,20 @@ export default function MapMoreMenu({
 					openingSettings.current = false;
 				}}
 			>
+				<DropdownMenu.Item
+					asChild
+					onSelect={() => {
+						openingSettings.current = true;
+						onOpenSettings();
+					}}
+				>
+					<Button
+						variant={settingsChanged ? "default" : "ghost"}
+						className={itemClass}
+					>
+						<SlidersHorizontal className="size-5" /> Einstellungen
+					</Button>
+				</DropdownMenu.Item>
 				<DropdownMenu.CheckboxItem
 					asChild
 					checked={planning}
@@ -81,20 +95,6 @@ export default function MapMoreMenu({
 						<Pencil className="size-5" /> Zeichnen
 					</Button>
 				</DropdownMenu.CheckboxItem>
-				<DropdownMenu.Item
-					asChild
-					onSelect={() => {
-						openingSettings.current = true;
-						onOpenSettings();
-					}}
-				>
-					<Button
-						variant={settingsChanged ? "default" : "ghost"}
-						className={itemClass}
-					>
-						<SlidersHorizontal className="size-5" /> Einstellungen
-					</Button>
-				</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	);
